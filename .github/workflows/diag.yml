@@ -4,12 +4,12 @@ permissions: { contents: read }
 jobs:
   diag:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 8
     defaults: { run: { shell: pwsh, working-directory: desktop-check } }
     steps:
       - uses: actions/checkout@v4
       - run: npm ci --no-audit --no-fund; node node_modules/electron/install.js
-      - run: |
-          foreach ($v in @(@('',''), @('AllowWgcWindowCapturer,AllowWgcDesktopCapturer',''), @('','AllowWgcWindowCapturer'))) {
-            $env:OFF = $v[0]; $env:ON = $v[1]; & node_modules/electron/dist/electron.exe ../diag/main.js 2>&1 | ForEach-Object { "$_" } | Select-String 'LIST|TRY|ERROR.*(captur|wgc|video)' | ForEach-Object { $_.Line }
-          }
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release download v0.1.0 -R $env:GITHUB_REPOSITORY -p '*-win-x64.exe' -D dl; Start-Process (Get-Item dl/*.exe) -ArgumentList '/S' -Wait
+          $env:EXE = "$env:LOCALAPPDATA\Programs\BurstShot\BurstShot.exe"; node ../diag/app.js
