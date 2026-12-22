@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>Pattern</title><style>html,body{margin:0;height:100%;overflow:hidden;cursor:none}canvas{display:block;width:100vw;height:100vh}</style><canvas id="c"></canvas>
+<script>
+// Four flat colours only, so a test can tell "pattern" from "anything else" pixel by pixel. One cell moves every 200 ms.
+const C = ['#009688', '#142860', '#f2f2f2', '#6a8f2a']; const c = document.getElementById('c'); const x = c.getContext('2d'); let n = 0;
+function draw() { const k = devicePixelRatio; c.width = innerWidth * k; c.height = innerHeight * k; const s = 80 * k; for (let j = 0; j * s < c.height; j++) for (let i = 0; i * s < c.width; i++) { x.fillStyle = C[(i + j) % 2]; x.fillRect(i * s, j * s, s, s); } x.fillStyle = C[2]; const cols = Math.max(1, Math.floor(c.width / s)); x.fillRect((n % cols) * s, 0, s, s); x.fillStyle = C[3]; x.fillRect(0, s, s * 2, s); n++; }
+draw(); setInterval(draw, 200); addEventListener('resize', draw);
+</script>

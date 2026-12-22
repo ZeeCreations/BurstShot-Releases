@@ -1,0 +1,1 @@
+{ "name": "burstshot-desktop-check", "private": true, "version": "0.0.0", "description": "Runs the published BurstShot installer on a Windows desktop", "dependencies": { "electron": "45.8.2", "playwright-core": "1.63.0" } }

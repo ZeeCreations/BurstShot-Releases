@@ -1,0 +1,71 @@
+# Runs the exact installer from a release on a real Windows desktop: install, real bursts of a drawn test pattern (screen,
+# area, window, unlimited), uninstall, and the live web page. It runs on GitHub's own Windows machines, never on ours.
+# Everything recorded is the pattern; no program files are uploaded.
+name: Windows desktop check
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag: { description: 'Release tag, like v0.1.0', required: true, type: string }
+  push:
+    branches: ['claude/**']   # a change to the check itself runs against the newest release
+    paths: ['desktop-check/**', '.github/workflows/desktop-check.yml']
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: pwsh
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Fetch the installer and check it against the published checksum
+        run: |
+          $tag = if ($env:TAG) { $env:TAG } else { (gh release list -R $env:GITHUB_REPOSITORY --limit 1 --json tagName -q '.[0].tagName') }
+          if (!$tag) { 'No release is public yet: nothing to check.'; "NONE=1" >> $env:GITHUB_ENV; exit 0 }
+          gh release download $tag -R $env:GITHUB_REPOSITORY -p '*-win-x64.exe' -p 'SHA256SUMS-win.txt' -D download
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $f = Get-Item download/*.exe; $h = (Get-FileHash $f).Hash.ToLower(); if ((Get-Content download/SHA256SUMS-win.txt -Raw) -notmatch "$h\s+$([regex]::Escape($f.Name))") { Write-Host "FAIL checksum $h"; exit 1 }
+          "PASS $($f.Name) $($f.Length) bytes sha256 $h"
+          $v = [regex]::Match($f.Name, '\d+\.\d+\.\d+').Value; "VERSION=$v" >> $env:GITHUB_ENV
+      - name: Test tools
+        if: env.NONE != '1'
+        working-directory: desktop-check
+        run: |
+          npm ci --no-audit --no-fund; if ($LASTEXITCODE -ne 0) { exit 1 }
+          node node_modules/electron/install.js; if ($LASTEXITCODE -ne 0) { exit 1 }
+          npm pkg set version=$env:VERSION
+      - name: Install
+        if: env.NONE != '1'
+        run: |
+          $p = Start-Process (Get-Item download/*.exe) -ArgumentList '/S' -PassThru -Wait; $exe = "$env:LOCALAPPDATA\Programs\BurstShot\BurstShot.exe"
+          if ($p.ExitCode -ne 0 -or !(Test-Path $exe)) { Write-Host "FAIL install exit $($p.ExitCode)"; exit 1 }
+          $i = (Get-Item $exe).VersionInfo; "PASS installed $exe, FileDescription '$($i.FileDescription)', version $($i.ProductVersion)"
+          $os = Get-CimInstance Win32_OperatingSystem; "$($os.Caption) $($os.Version), session $((Get-Process -Id $PID).SessionId)"
+          "BURSTSHOT_APP_EXE=$exe" >> $env:GITHUB_ENV
+      - name: Real bursts with the installed program (one launch)
+        if: env.NONE != '1'
+        working-directory: desktop-check
+        run: node test/e2e/run.js
+      - name: Web page in Edge, live, with a real capture
+        if: env.NONE != '1'
+        working-directory: desktop-check
+        env: { BURSTSHOT_WEB_URL: 'https://burstshot-zeecreations.web.app/', BURSTSHOT_HEADED: '1' }
+        run: node test/web/run.js
+      - name: Uninstall
+        if: env.NONE != '1'
+        run: |
+          $d = "$env:LOCALAPPDATA\Programs\BurstShot"; $u = Get-Item "$d\Uninstall*.exe"; Start-Process $u -ArgumentList '/S', "_?=$d" -Wait
+          if (Test-Path "$d\BurstShot.exe") { Write-Host 'FAIL still there'; exit 1 }; 'PASS uninstalled'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: desktop-check, path: desktop-check/test-results/, retention-days: 30, if-no-files-found: ignore }

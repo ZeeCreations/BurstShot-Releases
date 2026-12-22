@@ -5,4 +5,4 @@ Short screen bursts for your AI: a few pictures a second, saved as JPEG frames, 
 - **Download:** [latest release](https://github.com/ZeeCreations/BurstShot-Releases/releases/latest) (Windows `.exe`, Mac `.dmg`)
 - **Web page:** https://burstshot-zeecreations.web.app
 
-Builds only. Provided as is, without warranty of any kind.
+Builds only. `desktop-check/` runs each published installer on a clean Windows desktop. Provided as is, without warranty of any kind.
