@@ -1,0 +1,14 @@
+# A public release here tells the central Registrar, which records it and acknowledges it.
+name: Notify the Registrar
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  notify:
+    uses: ZeeCreations/shared-workflows/.github/workflows/notify-registrar.yml@main
+    with:
+      app: burstshot
+      tag: ${{ github.event.release.tag_name }}
+    secrets: inherit
