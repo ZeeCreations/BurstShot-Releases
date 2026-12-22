@@ -20,11 +20,13 @@ const step = async (name, ms, fn) => { let t; try { return await Promise.race([f
   const dataDir = path.join(OUT, 'data'); const outDir = path.join(OUT, 'bursts'); const linux = process.platform === 'linux' ? ['--no-sandbox', '--disable-gpu'] : [];
   let asks = 0; const feed = http.createServer((_q, r) => { asks++; r.writeHead(404); r.end(); }); await new Promise((r) => feed.listen(0, '127.0.0.1', r));
   let pattern = null; let app = null; let failed = null;
-  const patternDo = (cmd) => new Promise((resolve, reject) => { const on = (d) => { for (const l of String(d).split('\n')) if (l.startsWith('PATTERN ')) { const m = JSON.parse(l.slice(8)); if (m.done === cmd || (cmd === '' && m.ready)) { pattern.stdout.off('data', on); m.error ? reject(new Error(m.error)) : resolve(m); } } }; pattern.stdout.on('data', on); if (cmd) pattern.stdin.write(`${cmd}\n`); });
+  let patternUrl = '';
+  const patternReady = () => new Promise((resolve, reject) => { let buf = ''; pattern.once('exit', (c) => reject(new Error(`the pattern program ended (${c})`))); pattern.stdout.on('data', (d) => { buf += d; const m = /PATTERN (\{.*"port":(\d+).*\})/.exec(buf); if (m) { patternUrl = `http://127.0.0.1:${m[2]}/`; resolve(); } }); });
+  const patternDo = async (cmd) => { const o = await (await fetch(patternUrl + cmd, { signal: AbortSignal.timeout(20000) })).json(); if (o.error) throw new Error(`pattern ${cmd}: ${o.error}`); return o; };
   try {
     app = await _electron.launch({ executablePath: process.env.BURSTSHOT_APP_EXE || undefined, args: [...(process.env.BURSTSHOT_APP_EXE ? [] : [ROOT]), ...linux, `--log-net-log=${path.join(OUT, 'net.json')}`], timeout: 60000,
       env: { ...process.env, BURSTSHOT_DATA_DIR: dataDir, BURSTSHOT_NO_OPEN: '1', BURSTSHOT_UPDATE_FEED: `http://127.0.0.1:${feed.address().port}/` } });
-    const main = (fn, a) => app.evaluate(fn, a);
+    const main = (fn, a) => step('an answer from BurstShot', 90000, () => app.evaluate(fn, a));
     for (let i = 0; i < 100 && !(await main(({ app: a }) => !!a.burstshot)); i++) await sleep(100);
 
     // ---- quiet start, real name ----
@@ -66,7 +68,7 @@ const step = async (name, ms, fn) => { let t; try { return await Promise.race([f
     } else {
       // ---- the pictures ----
       const penv = { ...process.env }; delete penv.ELECTRON_RUN_AS_NODE;
-      pattern = spawn(require('electron'), [path.join(__dirname, 'pattern', 'main.js'), ...linux], { stdio: ['pipe', 'pipe', 'ignore'], env: penv }); await step('pattern program', 30000, () => patternDo(''));
+      pattern = spawn(require('electron'), [path.join(__dirname, 'pattern', 'main.js'), ...linux], { stdio: ['ignore', 'pipe', 'ignore'], env: penv }); await step('pattern program', 30000, patternReady);
       const cover = await patternDo('cover'); facts.display = cover; await sleep(800);
       /** Share of pattern pixels and of the marker colour, leaving out the time label. */
       const look = (files, o = {}) => main(({ nativeImage }, { files: fl, o: opt }) => fl.map((f) => { const im = nativeImage.createFromPath(f); const { width: w, height: h } = im.getSize(); const b = im.toBitmap(); const P = [[0, 150, 136], [20, 40, 96], [242, 242, 242], [106, 143, 42]]; let n = 0; let ok = 0; let mark = 0; const px = Math.max(1, Math.floor(Math.sqrt((w * h) / 60000)));
