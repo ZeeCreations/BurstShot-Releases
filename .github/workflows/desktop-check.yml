@@ -56,6 +56,14 @@ jobs:
         if: env.NONE != '1'
         working-directory: desktop-check
         run: node test/e2e/run.js
+      - name: Several apps, schedules and delivery with the installed program (one launch)
+        if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.')
+        working-directory: desktop-check
+        run: node test/e2e/apps.js
+      - name: The screen the pointer is on, and the recording light (one launch)
+        if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.')
+        working-directory: desktop-check
+        run: node test/e2e/follow.js
       - name: Web page in Edge, live, with a real capture
         if: env.NONE != '1'
         working-directory: desktop-check

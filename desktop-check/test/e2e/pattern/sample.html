@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>Sample</title><style>html,body{margin:0;height:100%;overflow:hidden}i{position:absolute;top:40%;width:40px;height:40px;background:#fff}</style><i id="m"></i>
+<script>
+// One colour for the whole window and a white square that moves every 100 ms.
+const C = { red: '#c82828', green: '#1e8c3c', blue: '#2846c8', private: '#f0d21e', vault: '#8c5028', tall: '#2846c8' };
+document.body.style.background = C[new URLSearchParams(location.search).get('name')]; let n = 0; setInterval(() => { document.getElementById('m').style.left = `${(n++ % 10) * 9}%`; }, 100);
+</script>
