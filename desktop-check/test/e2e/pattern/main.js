@@ -38,10 +38,11 @@ const cmds = {
   async takeKey() { return { ok: globalShortcut.register('CommandOrControl+Alt+F10', () => {}) }; },
   async quit() { setTimeout(() => app.exit(0), 50); return {}; },
 };
+app.on('session-created', (s) => { s.setSpellCheckerLanguages([]); s.setSpellCheckerEnabled(false); }); // or it fetches a dictionary
 app.on('window-all-closed', () => {});
 app.whenReady().then(() => {
   let chain = Promise.resolve();
   const srv = require('http').createServer((q, r) => { const c = q.url.slice(1); chain = chain.then(async () => { let o; try { const [k, n] = c.split('/'); o = { done: c, ...(await (n ? samples[k](n) : cmds[k]())) }; } catch (e) { o = { done: c, error: e.message }; } r.end(JSON.stringify(o)); }); });
   srv.listen(0, '127.0.0.1', () => say({ ready: true, port: srv.address().port }));
 });
-setTimeout(() => app.exit(0), 300000); // never outlives the test
+setTimeout(() => app.exit(0), Number(process.env.PATTERN_LIFE_MS) || 300000); // never outlives the test

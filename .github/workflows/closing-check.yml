@@ -1,0 +1,40 @@
+# Repeats one thing many times with a published installer on a real Windows desktop: a recorded window closes. Started by hand or by a change to it.
+name: Closing window check
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['desktop-check/test/e2e/closing.js', '.github/workflows/closing-check.yml']
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: pwsh
+jobs:
+  windows:
+    strategy: { fail-fast: false, matrix: { tag: [v0.3.1], part: [1, 2, 3] } }
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env: { TAG: '${{ matrix.tag }}', GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: |
+          gh release download $env:TAG -R $env:GITHUB_REPOSITORY -p '*-win-x64.exe' -D download; if ($LASTEXITCODE -ne 0) { exit 1 }
+          Start-Process (Get-Item download/*.exe) -ArgumentList '/S' -Wait
+          cd desktop-check; npm ci --no-audit --no-fund; node node_modules/electron/install.js
+          "BURSTSHOT_APP_EXE=$env:LOCALAPPDATA\Programs\BurstShot\BurstShot.exe" >> $env:GITHUB_ENV
+      - name: Keep a memory picture of a crash (only the sample windows are open here)
+        run: |
+          $k = 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\BurstShot.exe'; New-Item $k -Force | Out-Null; New-Item C:\dumps -ItemType Directory | Out-Null
+          Set-ItemProperty $k DumpFolder C:\dumps; Set-ItemProperty $k DumpType 1 -Type DWord; Set-ItemProperty $k DumpCount 90 -Type DWord
+      - working-directory: desktop-check
+        run: node test/e2e/closing.js 40
+      - name: Where it crashed
+        if: always()
+        run: |
+          $cdb = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe' -ErrorAction SilentlyContinue; "cdb: $cdb"; if (!$cdb) { exit 0 }
+          $env:_NT_SYMBOL_PATH = 'srv*C:\sym*https://symbols.electronjs.org;srv*C:\sym*https://msdl.microsoft.com/download/symbols'
+          Get-ChildItem C:\dumps | Select-Object -First 2 | ForEach-Object { "== $($_.Name) $($_.Length)"; & $cdb -z $_.FullName -c '.ecxr; kc 60; !analyze -v; q' 2>&1 | Select-Object -First 260 }

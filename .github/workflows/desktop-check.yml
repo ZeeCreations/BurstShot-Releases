@@ -19,7 +19,7 @@ defaults:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       GH_TOKEN: ${{ github.token }}
@@ -56,6 +56,16 @@ jobs:
         if: env.NONE != '1'
         working-directory: desktop-check
         run: node test/e2e/run.js
+      - name: Allow the microphone in this machine's Windows settings, as a person would
+        if: env.NONE != '1'
+        run: |
+          foreach ($root in 'HKLM:', 'HKCU:') { foreach ($sub in '', '\NonPackaged') {
+            $k = "$root\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone$sub"; $was = (Get-ItemProperty $k -ErrorAction SilentlyContinue).Value
+            if (!(Test-Path $k)) { New-Item $k -Force | Out-Null }; Set-ItemProperty $k -Name Value -Value Allow; "$k was '$was', now Allow" } }
+      - name: Sound, notes, captions, pause, the Shots screen and a killed program (two launches)
+        if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.') && !startsWith(env.VERSION, '0.2.')
+        working-directory: desktop-check
+        run: node test/e2e/shot.js
       - name: Several apps, schedules and delivery with the installed program (one launch)
         if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.')
         working-directory: desktop-check
@@ -74,6 +84,9 @@ jobs:
         run: |
           $d = "$env:LOCALAPPDATA\Programs\BurstShot"; $u = Get-Item "$d\Uninstall*.exe"; Start-Process $u -ArgumentList '/S', "_?=$d" -Wait
           if (Test-Path "$d\BurstShot.exe") { Write-Host 'FAIL still there'; exit 1 }; 'PASS uninstalled'
+      - name: What Windows wrote down about programs that crashed
+        if: failure()
+        run: Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Application Error', 'Windows Error Reporting' } -ErrorAction SilentlyContinue | Where-Object Message -match 'BurstShot' | Select-Object -First 6 | ForEach-Object { "$($_.TimeCreated) $($_.Message)" }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: desktop-check, path: desktop-check/test-results/, retention-days: 30, if-no-files-found: ignore }

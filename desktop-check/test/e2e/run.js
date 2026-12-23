@@ -6,7 +6,7 @@
 // SKIPPED, and starting a burst must fail in plain words without hanging.
 const fs = require('fs'); const os = require('os'); const path = require('path'); const http = require('http');
 const { spawn, execFileSync } = require('child_process');
-const { _electron } = require('playwright-core');
+const { _electron } = require('playwright-core'); const { part, has, frames } = require('./helpers/files');
 const ROOT = path.join(__dirname, '..', '..'); const OUT = path.resolve(process.env.BURSTSHOT_E2E_OUT || path.join(ROOT, 'test-results', 'e2e'));
 const engine = process.env.BURSTSHOT_ENGINE_DIR || path.join(ROOT, 'engine', process.platform); const ffprobe = path.join(engine, `ffprobe${process.platform === 'win32' ? '.exe' : ''}`);
 const mac = process.platform === 'darwin'; const win32 = process.platform === 'win32'; const canCapture = process.env.BURSTSHOT_CAPTURE !== 'off';
@@ -46,10 +46,10 @@ const step = async (name, ms, fn) => { let t; try { return await Promise.race([f
     await ui.waitForFunction(() => !document.getElementById('loading'), null, { timeout: 8000 });
     check('the opening screen shows when the window is opened, then goes away', loading);
     check('window title', (await main(({ app: a }) => a.burstshot.win.getTitle())) === 'BurstShot');
-    await ui.click('#fpsPresets >> text=5 fps'); await ui.click('#lengths >> text=15 min'); await ui.waitForFunction(() => /4500 frames/.test(document.getElementById('est').textContent));
-    check('the size estimate is shown before starting', /about \d/.test(await ui.textContent('#est')), await ui.textContent('#est'));
+    await ui.click('#rateBox .chips.wrap button:text-is("5")'); await ui.click('#lengths >> text=15 min'); await ui.waitForFunction(() => /4,500 shots/.test(document.getElementById('est').textContent));
+    check('the size estimate is shown before starting', /5 shots per second = 300\/min · about 4,500 shots in 15 minutes · est\. \d/.test(await ui.textContent('#est')), await ui.textContent('#est'));
     await ui.click('#lengths >> text=Unlimited'); await ui.waitForFunction(() => /a minute/.test(document.getElementById('est').textContent)); facts.unlimitedEstimate = await ui.textContent('#est');
-    await ui.fill('#fpsNum', '0.25'); await ui.press('#fpsNum', 'Enter'); await ui.waitForFunction(() => /every 4 seconds/.test(document.getElementById('fpsHint').textContent));
+    await ui.click('#rateBox >> text=1 shot every…'); await ui.click('#rateBox .chips.wrap button:text-is("Custom")'); await ui.fill('#rateBox input[type=number]', '4'); await ui.press('#rateBox input[type=number]', 'Enter'); await ui.waitForFunction(() => /1 shot every 4 seconds = 15\/min/.test(document.getElementById('est').textContent));
     await ui.screenshot({ path: path.join(OUT, 'ui-burst.png') });
     await ui.click('nav >> text=Settings'); await ui.click('#size >> text=1280 wide'); await ui.click('#export >> text=MP4 video'); await ui.screenshot({ path: path.join(OUT, 'ui-settings.png') });
     const kept = JSON.parse(fs.readFileSync(path.join(dataDir, 'settings.json'), 'utf8'));
@@ -59,9 +59,14 @@ const step = async (name, ms, fn) => { let t; try { return await Promise.race([f
     await ui.click('nav >> text=Help'); await ui.screenshot({ path: path.join(OUT, 'ui-help.png') }); await ui.click('nav >> text=Burst');
     const set = (p) => main(({ app: a }, v) => { a.burstshot.settings.set(v); }, p);
     const waitDone = () => main(async ({ app: a }) => { while (a.burstshot.state().recording || a.burstshot.state().starting) await new Promise((r) => setTimeout(r, 50)); const s = a.burstshot.state(); return { last: s.last, problem: s.problem }; });
-    const run = (p = {}) => set({ outDir, fps: 2, seconds: 5, size: 'original', export: 'both', ...p }).then(() => main(({ app: a }) => { a.burstshot.start(); }));
+    const run = (p = {}) => set({ outDir, quality: 80, fps: 2, seconds: 5, size: 'original', export: 'both', ...p }).then(() => main(({ app: a }) => { a.burstshot.start(); }));
 
     if (!canCapture) {
+      const rec = await main(async ({ app: a }) => { // the window's picture is refused here, but the recorder itself starts, talks and ends as on a desktop
+        const { WindowProcess } = process.getBuiltinModule('module').createRequire(`${a.getAppPath()}/x.js`)('./src/main/window-process'); const s = new WindowProcess({ sourceId: 'window:65552:0' }); let error = ''; const t0 = Date.now(); try { await s.open({ fps: 2, frames: 10, quality: 80 }); } catch (e) { error = e.message; }
+        const pid = s.child.pid; const over = new Promise((r) => { s.child.once('exit', () => r(true)); setTimeout(() => r(false), 8000); }); await s.close(); return { error, own: pid !== process.pid, ended: await over, ms: Date.now() - t0 };
+      });
+      check('a window is recorded in a process of its own, which starts, answers and ends', rec.own && rec.ended && /window/i.test(rec.error) && !/recorder/.test(rec.error), rec);
       await run(); const r = await step('a burst without a desktop', 40000, waitDone);
       check('without a desktop a burst fails in plain words, does not hang and leaves no folder', r.problem && r.problem.text && (!fs.existsSync(outDir) || fs.readdirSync(outDir).length === 0), r.problem && r.problem.text);
       for (const n of ['full screen capture', 'BurstShot absent from its own frames', 'area capture', 'window capture', 'unlimited mode stopped early']) skip(n, 'this runner is a Windows service with no desktop, so Windows refuses screen capture here; the desktop check in BurstShot-Releases runs it');
@@ -74,16 +79,15 @@ const step = async (name, ms, fn) => { let t; try { return await Promise.race([f
       const look = (files, o = {}) => main(({ nativeImage }, { files: fl, o: opt }) => fl.map((f) => { const im = nativeImage.createFromPath(f); const { width: w, height: h } = im.getSize(); const b = im.toBitmap(); const P = [[0, 150, 136], [20, 40, 96], [242, 242, 242], [106, 143, 42]]; let n = 0; let ok = 0; let mark = 0; const px = Math.max(1, Math.floor(Math.sqrt((w * h) / 60000)));
         for (let y = 0; y < h; y += px) for (let x = 0; x < w; x += px) { if (y > h * 0.9 - 40 && x < w * 0.3 + 80) continue; const i = (y * w + x) * 4; const [B, G, R] = [b[i], b[i + 1], b[i + 2]]; n++; if (R > 190 && G < 90 && B > 190) mark++; if (P.some((p) => Math.abs(p[0] - R) < (opt.tol || 45) && Math.abs(p[1] - G) < (opt.tol || 45) && Math.abs(p[2] - B) < (opt.tol || 45))) ok++; }
         return { w, h, pattern: ok / n, marker: mark / n }; }), { files, o });
-      const frames = (d) => fs.readdirSync(d).filter((f) => /^frame-/.test(f)).sort().map((f) => path.join(d, f));
       /** Every frame must be pattern (and marker, for the control); anything else is deleted at once. */
       const verify = async (d, { marker = false } = {}) => { const l = await look(frames(d)); const min = Math.min(...l.map((x) => x.pattern + (marker ? x.marker : 0))); if (min < 0.93) { fs.rmSync(d, { recursive: true, force: true }); check('the frames show only the test pattern', false, { least: +min.toFixed(3), size: `${l[0].w}x${l[0].h}`, note: 'frames deleted' }); } return { least: min, marker: Math.max(...l.map((x) => x.marker)), w: l[0].w, h: l[0].h }; };
-      const probe = (d) => { const o = JSON.parse(execFileSync(ffprobe, ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', path.join(d, 'burst.mp4')], { encoding: 'utf8' })); const [a, b] = o.streams[0].r_frame_rate.split('/').map(Number); return { codec: o.streams[0].codec_name, pix_fmt: o.streams[0].pix_fmt, fps: a / b, seconds: Number(o.format.duration), width: o.streams[0].width, height: o.streams[0].height, streams: o.streams.length }; };
+      const probe = (d) => { const o = JSON.parse(execFileSync(ffprobe, ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', part(d, 'burst.mp4')], { encoding: 'utf8' })); const [a, b] = o.streams[0].r_frame_rate.split('/').map(Number); return { codec: o.streams[0].codec_name, pix_fmt: o.streams[0].pix_fmt, fps: a / b, seconds: Number(o.format.duration), width: o.streams[0].width, height: o.streams[0].height, streams: o.streams.length }; };
       const keep = (d, name) => { fs.cpSync(d, path.join(OUT, 'samples', name), { recursive: true }); return fs.readdirSync(d).map((f) => `${f} (${fs.statSync(path.join(d, f)).size})`); };
       const paint = 'html, body, main, header, #pill, fieldset, #loading { background: #ff00ff !important; }';
       await main(({ app: a }, css) => { const w = a.burstshot.win; w.setAlwaysOnTop(true, 'screen-saver'); w.webContents.insertCSS(css); a.on('browser-window-created', (_e, x) => x.webContents.on('dom-ready', () => x.webContents.insertCSS(css))); }, paint);
 
       // ---- full screen, started from the big button, with the app painted in a marker colour ----
-      await set({ outDir, fps: 2, seconds: 5, size: 'original', export: 'both', area: { mode: 'screen', display: cover.id } }); await main(({ app: a }) => a.burstshot.showWindow({ loading: false })); await ui.waitForTimeout(400);
+      await set({ outDir, quality: 80, fps: 2, seconds: 5, size: 'original', export: 'both', area: { mode: 'screen', display: cover.id } }); await main(({ app: a }) => a.burstshot.showWindow({ loading: false })); await ui.waitForTimeout(400);
       const firstFrame = () => main(async ({ app: a }) => { for (let i = 0; i < 160 && !(a.burstshot.state().stats && a.burstshot.state().stats.frames); i++) await new Promise((r) => setTimeout(r, 50)); });
       await ui.click('#go'); const pressed = Date.now(); await firstFrame(); facts.firstFrameMs = Date.now() - pressed; await sleep(900); const during = await main(({ app: a }) => ({ rec: a.burstshot.state().recording, win: a.burstshot.win.isVisible(), pill: !!a.burstshot.pill && a.burstshot.pill.isVisible(), stats: a.burstshot.state().stats, menu: a.burstshot.trayMenu().items[0].label }));
       const full = await step('full screen burst', 60000, waitDone); if (full.problem) check('full screen burst', false, full.problem.text);
@@ -92,10 +96,10 @@ const step = async (name, ms, fn) => { let t; try { return await Promise.race([f
       check('live numbers while recording, and the menu says Stop', during.rec && during.stats.frames > 0 && during.stats.bytesSoFar > 0 && during.menu === 'Stop and save', { firstFrameMs: facts.firstFrameMs, frames: during.stats.frames, elapsed: +during.stats.elapsed.toFixed(1), bytes: during.stats.bytesSoFar, pill: during.pill });
       check('BurstShot is absent from its own frames (window and pill painted magenta, no magenta found)', fv.marker < 0.0005, { magentaPixels: fv.marker, pillShown: during.pill, windowShown: during.win });
       const mp = probe(fd); check('burst.mp4 lasts 5 seconds in real time: H.264, yuv420p, no sound', Math.abs(mp.seconds - 5) <= 0.201 && mp.codec === 'h264' && mp.pix_fmt === 'yuv420p' && mp.streams === 1, mp);
-      check('frames, MP4, contact sheet and burst.txt are in one folder', ['burst.mp4', 'burst.txt', 'contact-sheet-000001.jpg', 'frame-000001.jpg', 'frame-000010.jpg'].every((f) => fs.existsSync(path.join(fd, f))), keep(fd, 'full-screen')); facts.burstTxt = fs.readFileSync(path.join(fd, 'burst.txt'), 'utf8').replace(os.hostname(), '<machine>');
+      check('frames, MP4, contact sheet and burst.txt are in one folder, and every name starts with the stamp of the folder', has(fd, 'burst.mp4', 'burst.txt', 'index.json', 'contact-sheet-01.jpg', 'frame-000001.jpg', 'frame-000010.jpg') && fs.readdirSync(fd).every((f) => f.startsWith(`${path.basename(fd)}_`)), keep(fd, 'full-screen')); facts.burstTxt = fs.readFileSync(part(fd, 'burst.txt'), 'utf8').replace(os.hostname(), '<machine>');
       check('burst.txt names the one screen that was captured', /Capture area: +Screen \d/.test(facts.burstTxt), facts.burstTxt.match(/Capture area:.*/)[0]);
       const moved = await main(({ nativeImage }, [x, y]) => Buffer.compare(nativeImage.createFromPath(x).toBitmap(), nativeImage.createFromPath(y).toBitmap()) !== 0, [frames(fd)[0], frames(fd)[4]]); check('frames show the screen changing', moved);
-      await ui.waitForFunction(() => !document.getElementById('last').hidden); await ui.click('[data-copy=mp4]'); check('the copy button puts the MP4 path on the clipboard', (await main(({ clipboard }) => clipboard.readText())) === path.join(fd, 'burst.mp4'));
+      await ui.waitForFunction(() => !document.getElementById('last').hidden); await ui.click('[data-copy=mp4]'); check('the copy button puts the MP4 path on the clipboard', (await main(({ clipboard }) => clipboard.readText())) === part(fd, 'burst.mp4'));
       await main(({ clipboard }) => clipboard.clear());
 
       // ---- control: the same check does find the window when it is left in the picture ----
@@ -111,12 +115,16 @@ const step = async (name, ms, fn) => { let t; try { return await Promise.race([f
       // ---- an area ----
       const rect = { x: 160, y: 160, width: 320, height: 240 }; await run({ area: { mode: 'region', region: { display: cover.id, rect } }, size: 1280 }); const reg = await step('area burst', 60000, waitDone); if (reg.problem) check('area burst', false, reg.problem.text); const rv = await verify(reg.last.dir);
       const want = Math.min(1280, rect.width * cover.scale); check('area: only the dragged part, at the right size', Math.abs(rv.w - want) <= 2 && Math.abs(rv.h - want * 0.75) <= 2 && rv.marker < 0.0005, { size: `${rv.w}x${rv.h}`, wanted: `${want}x${want * 0.75}`, files: keep(reg.last.dir, 'area').length });
-      check('burst.txt says the area is fixed at the start', /fixed at the start/.test(fs.readFileSync(path.join(reg.last.dir, 'burst.txt'), 'utf8')) && /Capture area: +Area /.test(fs.readFileSync(path.join(reg.last.dir, 'burst.txt'), 'utf8')));
+      check('burst.txt says the area is fixed at the start', /fixed at the start/.test(fs.readFileSync(part(reg.last.dir, 'burst.txt'), 'utf8')) && /Capture area: +Area /.test(fs.readFileSync(part(reg.last.dir, 'burst.txt'), 'utf8')));
 
       // ---- one window: moved while recording, unlimited, stopped with one click on the tray ----
-      await patternDo('uncover'); await patternDo('window'); await sleep(600); const src = (await main(({ app: a }) => a.burstshot.areas.windows(a.burstshot.ownSources()))).find((s) => s.name === 'Pattern window'); check('the window list offers the open window and never BurstShot itself', !!src && !(await main(({ app: a }) => a.burstshot.areas.windows(a.burstshot.ownSources()))).some((s) => s.name === 'BurstShot'));
+      await patternDo('uncover'); await patternDo('window'); await sleep(600); const src = (await main(({ app: a }) => a.burstshot.areas.windows(a.burstshot.ownSources()))).find((s) => s.name === 'Pattern window'); check('the window list offers the open window and never BurstShot itself', !!src && !(await main(({ app: a }) => a.burstshot.areas.windows(a.burstshot.ownSources()))).some((s) => /BurstShot/.test(s.name)));
       await run({ fps: 1, seconds: 0, area: { mode: 'window', window: { id: src.id, name: src.name } } }); await sleep(6000); await patternDo('move'); await sleep(14000); await main(({ app: a }) => { a.burstshot.tray.emit('click'); }); const one = await step('window burst', 30000, waitDone); if (one.problem) check('window burst', false, one.problem.text); const wv = await verify(one.last.dir); const wp = probe(one.last.dir);
       check('one window, Unlimited, stopped early with one click: right length, only that window, even after it moved', one.last.frames >= 18 && Math.abs(wp.seconds - one.last.seconds) <= 0.21 && wv.marker < 0.0005, { frames: one.last.frames, recorded: +one.last.seconds.toFixed(2), mp4: wp.seconds, size: `${wv.w}x${wv.h}`, files: keep(one.last.dir, 'window-unlimited').length });
+      if (win32 || process.env.BURSTSHOT_WINDOW_PROCESS === '1') { // on Windows a window is recorded in a process of its own, because Windows can end it when the window closes
+        await run({ fps: 2, seconds: 60 }); await sleep(5000); const pid = await main(({ app: a }) => { const c = a.burstshot.burst.source.child; c.kill('SIGKILL'); return { recorder: c.pid, app: process.pid }; }); const cut = await step('burst whose recorder was ended', 30000, waitDone); const there = fs.readdirSync(cut.last.dir);
+        check('when the recorder of a window is ended from outside, BurstShot lives on and the shot is whole: frames, contact sheet, MP4 and the reason', pid.recorder !== pid.app && cut.last.frames >= 6 && has(cut.last.dir, 'contact-sheet-01.jpg', 'burst.mp4', 'burst.txt') && frames(cut.last.dir).length === cut.last.frames && /stopped the recording of this window/.test(cut.last.notes.join(' ')) && !/contact sheet/.test(cut.last.notes.join(' ')), { frames: cut.last.frames, files: there.length, notes: cut.last.notes });
+      }
       await run({ fps: 2, seconds: 60 }); await sleep(3500); await patternDo('close'); const gone = await step('burst whose window closes', 30000, waitDone);
       check('the window closes during a burst: it ends by itself, keeps the frames and says why', gone.last.seconds < 30 && gone.last.frames >= 3 && /closed/.test(gone.last.notes.join(' ')), { frames: gone.last.frames, reason: gone.last.reason, notes: gone.last.notes });
       await verify(gone.last.dir);
