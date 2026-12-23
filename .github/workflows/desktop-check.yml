@@ -56,6 +56,16 @@ jobs:
         if: env.NONE != '1'
         working-directory: desktop-check
         run: node test/e2e/run.js
+      - name: Allow the microphone in this machine's Windows settings, as a person would
+        if: env.NONE != '1'
+        run: |
+          foreach ($root in 'HKLM:', 'HKCU:') { foreach ($sub in '', '\NonPackaged') {
+            $k = "$root\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone$sub"; $was = (Get-ItemProperty $k -ErrorAction SilentlyContinue).Value
+            if (!(Test-Path $k)) { New-Item $k -Force | Out-Null }; Set-ItemProperty $k -Name Value -Value Allow; "$k was '$was', now Allow" } }
+      - name: Sound, notes, captions, pause, the Shots screen and a killed program (two launches)
+        if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.') && !startsWith(env.VERSION, '0.2.')
+        working-directory: desktop-check
+        run: node test/e2e/shot.js
       - name: Several apps, schedules and delivery with the installed program (one launch)
         if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.')
         working-directory: desktop-check
@@ -64,10 +74,6 @@ jobs:
         if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.')
         working-directory: desktop-check
         run: node test/e2e/follow.js
-      - name: Sound, notes, captions, pause, the Shots screen and a killed program (two launches)
-        if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.') && !startsWith(env.VERSION, '0.2.')
-        working-directory: desktop-check
-        run: node test/e2e/shot.js
       - name: Web page in Edge, live, with a real capture
         if: env.NONE != '1'
         working-directory: desktop-check
