@@ -1,0 +1,33 @@
+# Repeats one thing many times with a published installer on a real Windows desktop: a recorded window closes. Started by hand or by a change to it.
+name: Closing window check
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['desktop-check/test/e2e/closing.js', '.github/workflows/closing-check.yml']
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: pwsh
+jobs:
+  windows:
+    strategy: { fail-fast: false, matrix: { tag: [v0.2.0, v0.3.0] } }
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env: { TAG: '${{ matrix.tag }}', GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: |
+          gh release download $env:TAG -R $env:GITHUB_REPOSITORY -p '*-win-x64.exe' -D download; if ($LASTEXITCODE -ne 0) { exit 1 }
+          Start-Process (Get-Item download/*.exe) -ArgumentList '/S' -Wait
+          cd desktop-check; npm ci --no-audit --no-fund; node node_modules/electron/install.js
+          "BURSTSHOT_APP_EXE=$env:LOCALAPPDATA\Programs\BurstShot\BurstShot.exe" >> $env:GITHUB_ENV
+      - working-directory: desktop-check
+        run: node test/e2e/closing.js 40
+      - name: What Windows wrote down about programs that crashed
+        if: always()
+        run: Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Application Error', 'Windows Error Reporting' } -ErrorAction SilentlyContinue | Where-Object Message -match 'BurstShot|electron' | Select-Object -First 12 | ForEach-Object { "$($_.TimeCreated) $($_.Message)" }

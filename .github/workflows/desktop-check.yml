@@ -84,6 +84,9 @@ jobs:
         run: |
           $d = "$env:LOCALAPPDATA\Programs\BurstShot"; $u = Get-Item "$d\Uninstall*.exe"; Start-Process $u -ArgumentList '/S', "_?=$d" -Wait
           if (Test-Path "$d\BurstShot.exe") { Write-Host 'FAIL still there'; exit 1 }; 'PASS uninstalled'
+      - name: What Windows wrote down about programs that crashed
+        if: failure()
+        run: Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Application Error', 'Windows Error Reporting' } -ErrorAction SilentlyContinue | Where-Object Message -match 'BurstShot' | Select-Object -First 6 | ForEach-Object { "$($_.TimeCreated) $($_.Message)" }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: desktop-check, path: desktop-check/test-results/, retention-days: 30, if-no-files-found: ignore }
