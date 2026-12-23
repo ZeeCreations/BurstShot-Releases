@@ -38,6 +38,7 @@ const cmds = {
   async takeKey() { return { ok: globalShortcut.register('CommandOrControl+Alt+F10', () => {}) }; },
   async quit() { setTimeout(() => app.exit(0), 50); return {}; },
 };
+app.on('session-created', (s) => { s.setSpellCheckerLanguages([]); s.setSpellCheckerEnabled(false); }); // or it fetches a dictionary
 app.on('window-all-closed', () => {});
 app.whenReady().then(() => {
   let chain = Promise.resolve();

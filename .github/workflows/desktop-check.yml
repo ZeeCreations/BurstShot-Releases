@@ -19,7 +19,7 @@ defaults:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       GH_TOKEN: ${{ github.token }}
@@ -64,6 +64,10 @@ jobs:
         if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.')
         working-directory: desktop-check
         run: node test/e2e/follow.js
+      - name: Sound, notes, captions, pause, the Shots screen and a killed program (two launches)
+        if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.') && !startsWith(env.VERSION, '0.2.')
+        working-directory: desktop-check
+        run: node test/e2e/shot.js
       - name: Web page in Edge, live, with a real capture
         if: env.NONE != '1'
         working-directory: desktop-check
