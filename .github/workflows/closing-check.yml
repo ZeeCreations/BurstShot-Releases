@@ -29,7 +29,7 @@ jobs:
       - name: Keep a memory picture of a crash (only the sample windows are open here)
         run: |
           $k = 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\BurstShot.exe'; New-Item $k -Force | Out-Null; New-Item C:\dumps -ItemType Directory | Out-Null
-          Set-ItemProperty $k DumpFolder C:\dumps; Set-ItemProperty $k DumpType 1 -Type DWord; Set-ItemProperty $k DumpCount 4 -Type DWord
+          Set-ItemProperty $k DumpFolder C:\dumps; Set-ItemProperty $k DumpType 1 -Type DWord; Set-ItemProperty $k DumpCount 90 -Type DWord
       - working-directory: desktop-check
         run: node test/e2e/closing.js 40
       - name: Where it crashed
