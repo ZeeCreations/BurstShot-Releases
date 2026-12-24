@@ -17,6 +17,8 @@ const SCREENS = ['burst', 'sound', 'test', 'shots', 'history', 'profiles', 'sche
   const go = (v) => ui.evaluate((x) => document.querySelector(`nav [data-view=${x}]`).click(), v); const seen = (sel) => ui.isVisible(sel);
   try {
     await launch(); const first = await main(({ app: a }) => a.burstshot.win.getBounds()); check('the first time the window has its usual size', Math.abs(first.width - 600) <= 2 && first.height <= 862, first);
+    // ---- news that arrives while the page is still loading ----
+    await main(({ app: a }) => new Promise((done) => { const w = a.burstshot.win.webContents; const web = w.session.webRequest; web.onBeforeRequest({ urls: ['file://*/*forms.js'] }, (_d, go) => { setTimeout(() => { w.send('topics', ['shots', 'destinations']); w.send('state', a.burstshot.state()); setTimeout(() => go({}), 300); }, 300); }); w.once('did-finish-load', () => { web.onBeforeRequest(null); done(); }); w.reload(); })); await ui.waitForFunction(() => window.burst && document.getElementById('est').textContent); check('news during loading does no harm', wrong.length === 0, wrong);
     // ---- Start in reach ----
     check('the button in the header stays away while the big one is seen', !(await seen('#quick'))); await go('schedules'); await until('Start in the header', () => seen('#quick')); check('and is there on another screen', true);
     // ---- what is chosen now ----
