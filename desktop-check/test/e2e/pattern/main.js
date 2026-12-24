@@ -14,7 +14,8 @@ const COLOURS = { red: '#c82828', green: '#1e8c3c', blue: '#2846c8', private: '#
 /** Sample programs for the tests of several apps: one flat colour each, so a picture tells whose window it is. */
 const samples = {
   async open(n) { const at = SAMPLES[n]; const w = new BrowserWindow({ ...opts, focusable: true, skipTaskbar: false, minimizable: true, width: 480, height: 320, ...at, backgroundColor: COLOURS[n], title: `Sample ${n}` }); w.on('page-title-updated', (e) => e.preventDefault()); open.set(n, w); if (process.platform !== 'darwin') w.setAlwaysOnTop(true, 'screen-saver'); await w.loadFile(path.join(__dirname, 'sample.html'), { query: { name: n } }); w.showInactive(); await new Promise((r) => setTimeout(r, 400)); w.moveTop(); return { bounds: w.getBounds() }; },
-  async front(n) { open.get(n).moveTop(); await new Promise((r) => setTimeout(r, 500)); return {}; },
+  /** On the Mac a window only comes before those of other programs when its own program is the one in front. */
+  async front(n) { if (process.platform === 'darwin') { app.focus({ steal: true }); await new Promise((r) => setTimeout(r, 300)); } open.get(n).moveTop(); await new Promise((r) => setTimeout(r, 500)); return {}; },
   async shut(n) { open.get(n).destroy(); open.delete(n); return {}; },
   async minimize(n) { open.get(n).minimize(); await new Promise((r) => setTimeout(r, 1200)); return { minimized: open.get(n).isMinimized() }; },
   async state(n) { const w = open.get(n); return { minimized: w.isMinimized(), focused: w.isFocused(), visible: w.isVisible() }; },
