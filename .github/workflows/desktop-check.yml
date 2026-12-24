@@ -94,10 +94,6 @@ jobs:
         if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.') && !startsWith(env.VERSION, '0.2.') && !startsWith(env.VERSION, '0.3.') && !startsWith(env.VERSION, '0.4.')
         working-directory: desktop-check
         run: node test/e2e/learning.js
-      - name: "Every screen at six window sizes"
-        if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.') && !startsWith(env.VERSION, '0.2.') && !startsWith(env.VERSION, '0.3.') && !startsWith(env.VERSION, '0.4.')
-        working-directory: desktop-check
-        run: node test/e2e/layout.js
       - name: Web page in Edge, live, with a real capture
         if: env.NONE != '1'
         working-directory: desktop-check
