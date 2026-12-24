@@ -117,6 +117,9 @@ jobs:
       - if: env.NONE != '1'
         working-directory: desktop-check
         run: node test/e2e/testrecord-long.js 50
+      - if: env.NONE != '1' && !cancelled()
+        working-directory: desktop-check
+        run: node test/e2e/restart-probe.js
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: test-record-endurance, path: desktop-check/test-results/, retention-days: 30, if-no-files-found: ignore }
