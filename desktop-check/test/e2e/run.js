@@ -41,8 +41,8 @@ const step = async (name, ms, fn) => { let t; try { return await Promise.race([f
     }
 
     // ---- the window ----
-    const pageP = app.waitForEvent('window'); await main(({ app: a }) => { a.burstshot.showWindow(); }); const ui = await pageP; await ui.waitForLoadState();
-    const loading = await ui.evaluate(() => !!document.getElementById('loading')); if (loading) await ui.screenshot({ path: path.join(OUT, 'ui-loading.png') }).catch(() => {});
+    const pageP = app.waitForEvent('window'); await main(({ app: a }) => { a.once('browser-window-created', (_e, w) => w.webContents.once('dom-ready', () => { a.sawLoading = w.webContents.executeJavaScript("!!document.getElementById('loading')"); })); a.burstshot.showWindow(); }); const ui = await pageP; await ui.waitForLoadState();
+    const loading = await main(({ app: a }) => a.sawLoading); /* asked inside BurstShot as soon as the page is there: on a busy computer the screen is gone before this program can look */ if (await ui.evaluate(() => !!document.getElementById('loading'))) await ui.screenshot({ path: path.join(OUT, 'ui-loading.png') }).catch(() => {});
     await ui.waitForFunction(() => !document.getElementById('loading'), null, { timeout: 8000 });
     check('the opening screen shows when the window is opened, then goes away', loading);
     check('window title', (await main(({ app: a }) => a.burstshot.win.getTitle())) === 'BurstShot');
