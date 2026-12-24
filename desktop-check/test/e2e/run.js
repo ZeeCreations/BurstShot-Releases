@@ -18,7 +18,7 @@ const step = async (name, ms, fn) => { let t; try { return await Promise.race([f
 
 (async () => {
   let screens = null; // the size of the screens at the start: when it changes on the way, the machine is named
-  fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
+  fs.rmSync(OUT, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); fs.mkdirSync(OUT, { recursive: true });
   const dataDir = path.join(OUT, 'data'); const outDir = path.join(OUT, 'bursts'); const linux = process.platform === 'linux' ? ['--no-sandbox', '--disable-gpu'] : [];
   let asks = 0; const feed = http.createServer((_q, r) => { asks++; r.writeHead(404); r.end(); }); await new Promise((r) => feed.listen(0, '127.0.0.1', r));
   let pattern = null; let app = null; let failed = null;
@@ -82,7 +82,7 @@ const step = async (name, ms, fn) => { let t; try { return await Promise.race([f
         for (let y = 0; y < h; y += px) for (let x = 0; x < w; x += px) { if (y > h * 0.9 - 40 && x < w * 0.3 + 80) continue; const i = (y * w + x) * 4; const [B, G, R] = [b[i], b[i + 1], b[i + 2]]; n++; if (R > 190 && G < 90 && B > 190) mark++; if (P.some((p) => Math.abs(p[0] - R) < (opt.tol || 45) && Math.abs(p[1] - G) < (opt.tol || 45) && Math.abs(p[2] - B) < (opt.tol || 45))) ok++; }
         return { w, h, pattern: ok / n, marker: mark / n }; }), { files, o });
       /** Every frame must be pattern (and marker, for the control); anything else is deleted at once. */
-      const verify = async (d, { marker = false } = {}) => { const l = await look(frames(d)); const min = Math.min(...l.map((x) => x.pattern + (marker ? x.marker : 0))); if (min < 0.93) { fs.rmSync(d, { recursive: true, force: true }); check('the frames show only the test pattern', false, { least: +min.toFixed(3), size: `${l[0].w}x${l[0].h}`, note: 'frames deleted' }); } return { least: min, marker: Math.max(...l.map((x) => x.marker)), w: l[0].w, h: l[0].h }; };
+      const verify = async (d, { marker = false } = {}) => { const l = await look(frames(d)); const min = Math.min(...l.map((x) => x.pattern + (marker ? x.marker : 0))); if (min < 0.93) { fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); check('the frames show only the test pattern', false, { least: +min.toFixed(3), size: `${l[0].w}x${l[0].h}`, note: 'frames deleted' }); } return { least: min, marker: Math.max(...l.map((x) => x.marker)), w: l[0].w, h: l[0].h }; };
       const probe = (d) => { const o = JSON.parse(execFileSync(ffprobe, ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', part(d, 'burst.mp4')], { encoding: 'utf8' })); const [a, b] = o.streams[0].r_frame_rate.split('/').map(Number); return { codec: o.streams[0].codec_name, pix_fmt: o.streams[0].pix_fmt, fps: a / b, seconds: Number(o.format.duration), width: o.streams[0].width, height: o.streams[0].height, streams: o.streams.length }; };
       const keep = (d, name) => { fs.cpSync(d, path.join(OUT, 'samples', name), { recursive: true }); return fs.readdirSync(d).map((f) => `${f} (${fs.statSync(path.join(d, f)).size})`); };
       const paint = 'html, body, main, header, #pill, fieldset, #loading { background: #ff00ff !important; }';
@@ -108,7 +108,7 @@ const step = async (name, ms, fn) => { let t; try { return await Promise.race([f
       const shown = async (protect) => { await run({ fps: 5, seconds: 5 }); await firstFrame(); await main(({ app: a }, p) => { const w = a.burstshot.win; w.setContentProtection(p); w.setPosition(200, 60); if (process.platform === 'linux') w.show(); else w.showInactive(); w.setAlwaysOnTop(false); w.setAlwaysOnTop(true, 'screen-saver', 1); w.moveTop(); }, protect); await sleep(1000);
         facts[`shown${protect}`] = await main(({ app: a }) => { const w = a.burstshot.win; return { visible: w.isVisible(), bounds: w.getBounds(), onTop: w.isAlwaysOnTop() }; });
         if (mac) { const shot = path.join(OUT, 'own-check.png'); try { execFileSync('/usr/sbin/screencapture', ['-x', '-m', shot]); facts[`shown${protect}`].systemPicture = (await look([shot]))[0]; } catch (e) { facts[`shown${protect}`].systemPicture = e.message; } fs.rmSync(shot, { force: true }); }
-        const r = await step('control burst', 60000, waitDone); const v = await look(frames(r.last.dir)); fs.rmSync(r.last.dir, { recursive: true, force: true }); return Math.max(...v.map((x) => x.marker)); };
+        const r = await step('control burst', 60000, waitDone); const v = await look(frames(r.last.dir)); fs.rmSync(r.last.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); return Math.max(...v.map((x) => x.marker)); };
       const loud = await shown(false);
       if (mac) { const seen = facts.shownfalse.systemPicture.marker; check('control: a BurstShot window left on screen is in the system\'s own screenshot, and still not in the burst', seen > 0.02 && loud < 0.0005, { systemScreenshotMagenta: seen, burstMagenta: loud, visible: facts.shownfalse.visible }); }
       else check('control: an unprotected BurstShot window left on screen is found by that check', loud > 0.02, { magentaPixels: loud });
@@ -149,5 +149,5 @@ const step = async (name, ms, fn) => { let t; try { return await Promise.race([f
   fs.rmSync(path.join(OUT, 'net.json'), { force: true }); feed.close();
   const sum = { when: new Date().toISOString(), platform: `${process.platform} ${os.release()}`, packaged: !!process.env.BURSTSHOT_APP_EXE, launches: 1, passed: checks.filter((c) => c.pass).length, failed: checks.filter((c) => c.pass === false).length, skipped: checks.filter((c) => c.skipped).length, checks, facts };
   fs.writeFileSync(path.join(OUT, 'summary.json'), JSON.stringify(sum, null, 2)); console.log(`\nend to end: ${sum.passed} passed, ${sum.failed} failed, ${sum.skipped} skipped, 1 launch`);
-  fs.rmSync(path.join(OUT, 'bursts'), { recursive: true, force: true }); fs.rmSync(dataDir, { recursive: true, force: true }); process.exit(sum.failed ? 1 : 0);
+  fs.rmSync(path.join(OUT, 'bursts'), { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); process.exit(sum.failed ? 1 : 0);
 })();

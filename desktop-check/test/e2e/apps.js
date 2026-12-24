@@ -17,7 +17,7 @@ const json = (f) => JSON.parse(fs.readFileSync(f, 'utf8')); const pad = (n) => S
 
 (async () => {
   let screens = null; // the size of the screens at the start: when it changes on the way, the machine is named
-  fs.rmSync(OUT, { recursive: true, force: true }); const dataDir = path.join(OUT, 'data'); const outDir = path.join(OUT, 'bursts'); const share = path.join(OUT, 'share'); for (const d of [dataDir, outDir, share]) fs.mkdirSync(d, { recursive: true });
+  fs.rmSync(OUT, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); const dataDir = path.join(OUT, 'data'); const outDir = path.join(OUT, 'bursts'); const share = path.join(OUT, 'share'); for (const d of [dataDir, outDir, share]) fs.mkdirSync(d, { recursive: true });
   const old = { fps: 5, seconds: 30, size: '1280', quality: 71, export: 'jpeg', outDir, hotkey: 'CommandOrControl+Alt+F9', openFolder: false, area: { mode: 'screen', display: 'cursor' } }; fs.writeFileSync(path.join(dataDir, 'settings.json'), JSON.stringify(old)); // as v0.1.0 wrote it
   let app = null; let pattern = null; let failed = null; let url = ''; const sample = async (cmd) => { const o = await (await fetch(url + cmd, { signal: AbortSignal.timeout(20000) })).json(); if (o.error) throw new Error(`sample ${cmd}: ${o.error}`); return o; };
   try {

@@ -26,7 +26,7 @@ function colour(f, x, y, at) {
 
 (async () => {
   let watch = null; // the size of the screens at the start: when it changes on the way, the machine is named
-  fs.rmSync(OUT, { recursive: true, force: true }); const dataDir = path.join(OUT, 'data'); const outDir = path.join(OUT, 'bursts'); for (const d of [dataDir, outDir]) fs.mkdirSync(d, { recursive: true });
+  fs.rmSync(OUT, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); const dataDir = path.join(OUT, 'data'); const outDir = path.join(OUT, 'bursts'); for (const d of [dataDir, outDir]) fs.mkdirSync(d, { recursive: true });
   let app = null; let pattern = null; let helper = null; let failed = null; let url = ''; const sample = async (cmd) => { const o = await (await fetch(url + cmd, { signal: AbortSignal.timeout(20000) })).json(); if (o.error) throw new Error(`sample ${cmd}: ${o.error}`); return o; };
   const ask = (line) => within(`the screen helper: ${line}`, 10000, () => new Promise((resolve) => { helper.stdout.once('data', (d) => resolve(String(d).trim())); helper.stdin.write(`${line}\n`); }));
   try {

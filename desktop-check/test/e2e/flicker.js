@@ -17,7 +17,7 @@ function colours(file) { const b = execFileSync(tool('ffmpeg'), ['-v', 'fatal', 
 const packets = (file) => execFileSync(tool('ffprobe'), ['-v', 'error', '-show_entries', 'packet=pts_time', '-of', 'csv=p=0', file], { encoding: 'utf8' }).trim().split(/\s+/).map(Number).sort((a, b) => a - b);
 
 (async () => {
-  fs.rmSync(OUT, { recursive: true, force: true }); const dataDir = path.join(OUT, 'data'); const outDir = path.join(OUT, 'shots'); for (const d of [dataDir, outDir]) fs.mkdirSync(d, { recursive: true }); let app; let watch; let failed = null; const main = (fn, a) => app.evaluate(fn, a);
+  fs.rmSync(OUT, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); const dataDir = path.join(OUT, 'data'); const outDir = path.join(OUT, 'shots'); for (const d of [dataDir, outDir]) fs.mkdirSync(d, { recursive: true }); let app; let watch; let failed = null; const main = (fn, a) => app.evaluate(fn, a);
   try {
     app = await launching(() => _electron.launch({ executablePath: process.env.BURSTSHOT_APP_EXE || undefined, args: [...(process.env.BURSTSHOT_APP_EXE ? [] : [ROOT]), ...linux], timeout: 180000, env: { ...process.env, BURSTSHOT_DATA_DIR: dataDir, BURSTSHOT_NO_OPEN: '1' } }));
     await waitReady('BurstShot', () => main(({ app: a }) => !!a.burstshot), { alive: () => app.process().exitCode === null }); watch = await screenWatch(screensOf(() => app));

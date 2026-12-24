@@ -22,7 +22,7 @@ const pulses = (w, rate = 8000) => { const n = rate / 200; const e = []; for (le
 
 (async () => {
   let watch = null; // the size of the screens at the start: when it changes on the way, the machine is named
-  fs.rmSync(OUT, { recursive: true, force: true }); const dataDir = path.join(OUT, 'data'); const outDir = path.join(OUT, 'shots'); const second = path.join(OUT, 'other place'); for (const d of [dataDir, outDir, second]) fs.mkdirSync(d, { recursive: true });
+  fs.rmSync(OUT, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); const dataDir = path.join(OUT, 'data'); const outDir = path.join(OUT, 'shots'); const second = path.join(OUT, 'other place'); for (const d of [dataDir, outDir, second]) fs.mkdirSync(d, { recursive: true });
   let starts = 0; let app = null; let pattern = null; let failed = null; let url = ''; let ui; const ask = async (cmd) => { const o = await (await fetch(url + cmd, { signal: AbortSignal.timeout(20000) })).json(); if (o.error) throw new Error(`sample ${cmd}: ${o.error}`); return o; };
   const main = (fn, a) => within('an answer from BurstShot', 60000, () => app.evaluate(fn, a)); const op = (name, a) => ui.evaluate(([n, x]) => window.burst[n](x), [name, a]); const state = () => main(({ app: a }) => { const s = a.burstshot.state(); const { stats } = s; const { live } = s.auto; return { recording: s.recording, starting: s.starting, paused: s.auto.paused2, why: s.auto.why, mic: s.auto.micLive, frames: stats ? stats.frames : 0, clock: live ? live.clock : 0, last: s.last, problem: s.problem, saving: s.auto.saving, light: a.burstshot.light.shown, pill: !!a.burstshot.pill && a.burstshot.pill.isVisible() }; });
   const launch = async () => {
