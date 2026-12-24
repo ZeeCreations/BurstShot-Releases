@@ -4,7 +4,7 @@
 // made for the test. Nothing of the person's own is looked at or saved.
 const fs = require('fs'); const os = require('os'); const path = require('path'); const { spawn, execFile, execFileSync } = require('child_process'); const { _electron } = require('playwright-core'); const { part, frames } = require('./helpers/files');
 const ROOT = path.join(__dirname, '..', '..'); const OUT = path.resolve(process.env.BURSTSHOT_E2E_OUT || path.join(ROOT, 'test-results', 'testrecord')); const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const mac = process.platform === 'darwin'; const win32 = process.platform === 'win32'; const EXE = process.env.BURSTSHOT_APP_EXE; const canCapture = process.env.BURSTSHOT_CAPTURE !== 'off'; const linux = process.platform === 'linux' ? ['--no-sandbox', '--disable-gpu'] : []; const engine = process.env.BURSTSHOT_ENGINE_DIR || path.join(ROOT, 'engine', process.platform);
+const mac = process.platform === 'darwin'; const win32 = process.platform === 'win32'; const EXE = process.env.BURSTSHOT_APP_EXE; const canCapture = process.env.BURSTSHOT_CAPTURE !== 'off'; const linux = process.platform === 'linux' ? ['--no-sandbox', '--disable-gpu'] : []; const engine = process.env.BURSTSHOT_ENGINE_DIR || path.join(ROOT, 'engine', process.platform); const ffmpeg = () => { const f = `ffmpeg${win32 ? '.exe' : ''}`; const own = path.join(engine, f); return fs.existsSync(own) || !EXE ? own : path.join(path.dirname(EXE), 'resources', 'engine', f); }; // the desktop check has only the installed program's
 const checks = []; const facts = {}; const show = (e) => (e === '' || e === undefined ? '' : ` :: ${typeof e === 'string' ? e : JSON.stringify(e)}`);
 function check(name, pass, evidence = '') { checks.push({ name, pass: !!pass, evidence }); console.log(`${pass ? 'PASS' : 'FAIL'} ${name}${show(evidence)}`); if (!pass) throw new Error(`stopped at the first failure: ${name}`); }
 const within = async (name, ms, fn) => { let t; try { return await Promise.race([fn(), new Promise((_r, no) => { t = setTimeout(() => no(new Error(`${name} took longer than ${ms / 1000} s`)), ms); })]); } finally { clearTimeout(t); } };
@@ -21,7 +21,7 @@ function programs(dir) {
   return out;
 }
 /** The mean colour of the middle of a picture. */
-function colour(f) { const o = execFileSync(path.join(engine, `ffmpeg${win32 ? '.exe' : ''}`), ['-v', 'error', '-i', f, '-vf', 'crop=iw/3:ih/6:iw/2:10,scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1e6 }); return [...o.subarray(0, 3)]; }
+function colour(f) { const o = execFileSync(ffmpeg(), ['-v', 'error', '-i', f, '-vf', 'crop=iw/3:ih/6:iw/2:10,scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1e6 }); return [...o.subarray(0, 3)]; }
 const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 40);
 
 (async () => {
