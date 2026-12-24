@@ -7,6 +7,7 @@
 const fs = require('fs'); const os = require('os'); const path = require('path'); const http = require('http');
 const { spawn, execFileSync } = require('child_process');
 const { _electron } = require('playwright-core'); const { part, has, frames } = require('./helpers/files');
+const { waitReady, screenWatch, screensOf, opening, launching, blame } = require('./helpers/machine');
 const ROOT = path.join(__dirname, '..', '..'); const OUT = path.resolve(process.env.BURSTSHOT_E2E_OUT || path.join(ROOT, 'test-results', 'e2e'));
 const engine = process.env.BURSTSHOT_ENGINE_DIR || path.join(ROOT, 'engine', process.platform); const ffprobe = path.join(engine, `ffprobe${process.platform === 'win32' ? '.exe' : ''}`);
 const mac = process.platform === 'darwin'; const win32 = process.platform === 'win32'; const canCapture = process.env.BURSTSHOT_CAPTURE !== 'off';
@@ -16,6 +17,7 @@ function skip(name, why) { checks.push({ name, skipped: why }); console.log(`SKI
 const step = async (name, ms, fn) => { let t; try { return await Promise.race([fn(), new Promise((_r, no) => { t = setTimeout(() => no(new Error(`${name} took longer than ${ms / 1000} s`)), ms); })]); } finally { clearTimeout(t); } };
 
 (async () => {
+  let screens = null; // the size of the screens at the start: when it changes on the way, the machine is named
   fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
   const dataDir = path.join(OUT, 'data'); const outDir = path.join(OUT, 'bursts'); const linux = process.platform === 'linux' ? ['--no-sandbox', '--disable-gpu'] : [];
   let asks = 0; const feed = http.createServer((_q, r) => { asks++; r.writeHead(404); r.end(); }); await new Promise((r) => feed.listen(0, '127.0.0.1', r));
@@ -24,10 +26,10 @@ const step = async (name, ms, fn) => { let t; try { return await Promise.race([f
   const patternReady = () => new Promise((resolve, reject) => { let buf = ''; pattern.once('exit', (c) => reject(new Error(`the pattern program ended (${c})`))); pattern.stdout.on('data', (d) => { buf += d; const m = /PATTERN (\{.*"port":(\d+).*\})/.exec(buf); if (m) { patternUrl = `http://127.0.0.1:${m[2]}/`; resolve(); } }); });
   const patternDo = async (cmd) => { const o = await (await fetch(patternUrl + cmd, { signal: AbortSignal.timeout(20000) })).json(); if (o.error) throw new Error(`pattern ${cmd}: ${o.error}`); return o; };
   try {
-    app = await _electron.launch({ executablePath: process.env.BURSTSHOT_APP_EXE || undefined, args: [...(process.env.BURSTSHOT_APP_EXE ? [] : [ROOT]), ...linux, `--log-net-log=${path.join(OUT, 'net.json')}`], timeout: 60000,
-      env: { ...process.env, BURSTSHOT_DATA_DIR: dataDir, BURSTSHOT_NO_OPEN: '1', BURSTSHOT_UPDATE_FEED: `http://127.0.0.1:${feed.address().port}/` } });
+    app = await launching(() => _electron.launch({ executablePath: process.env.BURSTSHOT_APP_EXE || undefined, args: [...(process.env.BURSTSHOT_APP_EXE ? [] : [ROOT]), ...linux, `--log-net-log=${path.join(OUT, 'net.json')}`], timeout: 180000,
+      env: { ...process.env, BURSTSHOT_DATA_DIR: dataDir, BURSTSHOT_NO_OPEN: '1', BURSTSHOT_UPDATE_FEED: `http://127.0.0.1:${feed.address().port}/` } }));
     const main = (fn, a) => step('an answer from BurstShot', 90000, () => app.evaluate(fn, a));
-    for (let i = 0; i < 100 && !(await main(({ app: a }) => !!a.burstshot)); i++) await sleep(100);
+    await waitReady('BurstShot', () => main(({ app: a }) => !!a.burstshot), { alive: () => app.process().exitCode === null }); screens = await screenWatch(screensOf(() => app));
 
     // ---- quiet start, real name ----
     await sleep(1500);
@@ -51,9 +53,9 @@ const step = async (name, ms, fn) => { let t; try { return await Promise.race([f
     await ui.click('#lengths >> text=Unlimited'); await ui.waitForFunction(() => /a minute/.test(document.getElementById('est').textContent)); facts.unlimitedEstimate = await ui.textContent('#est');
     await ui.click('#rateBox >> text=1 shot every…'); await ui.click('#rateBox .chips.wrap button:text-is("Custom")'); await ui.fill('#rateBox input[type=number]', '4'); await ui.press('#rateBox input[type=number]', 'Enter'); await ui.waitForFunction(() => /1 shot every 4 seconds = 15\/min/.test(document.getElementById('est').textContent));
     await ui.screenshot({ path: path.join(OUT, 'ui-burst.png') });
-    await ui.click('nav >> text=Settings'); await ui.click('#size >> text=1280 wide'); await ui.click('#export >> text=MP4 video'); await ui.screenshot({ path: path.join(OUT, 'ui-settings.png') });
+    await ui.click('nav >> text=Settings'); const sizes = await ui.isVisible('#sizeBox2 select'); /* 0.4.1 and before had buttons */ if (sizes) await ui.selectOption('#sizeBox2 select', 'low'); else await ui.click('#size >> text=1280 wide'); await ui.click('#export >> text=MP4 video'); await ui.screenshot({ path: path.join(OUT, 'ui-settings.png') });
     const kept = JSON.parse(fs.readFileSync(path.join(dataDir, 'settings.json'), 'utf8'));
-    check('choices are remembered on disk', kept.fps === 0.25 && kept.seconds === 0 && kept.size === '1280' && kept.export === 'mp4', { fps: kept.fps, seconds: kept.seconds, size: kept.size, export: kept.export });
+    check('choices are remembered on disk', kept.fps === 0.25 && kept.seconds === 0 && kept.size === (sizes ? 'low' : '1280') && kept.export === 'mp4', { fps: kept.fps, seconds: kept.seconds, size: kept.size, export: kept.export });
     check('nothing asked the update server before Update was pressed', asks === 0, { requests: asks });
     await ui.click('#update'); await ui.waitForFunction(() => document.getElementById('upState').textContent === 'Up to date'); check('Update checks when pressed and shows its state', asks === 1, await ui.textContent('#upDetail')); await ui.screenshot({ path: path.join(OUT, 'ui-update.png') });
     await ui.click('nav >> text=Help'); await ui.screenshot({ path: path.join(OUT, 'ui-help.png') }); await ui.click('nav >> text=Burst');
@@ -73,7 +75,7 @@ const step = async (name, ms, fn) => { let t; try { return await Promise.race([f
     } else {
       // ---- the pictures ----
       const penv = { ...process.env }; delete penv.ELECTRON_RUN_AS_NODE;
-      pattern = spawn(require('electron'), [path.join(__dirname, 'pattern', 'main.js'), ...linux], { stdio: ['ignore', 'pipe', 'ignore'], env: penv }); await step('pattern program', 30000, patternReady);
+      pattern = spawn(require('electron'), [path.join(__dirname, 'pattern', 'main.js'), ...linux], { stdio: ['ignore', 'pipe', 'ignore'], env: penv }); await opening('the pattern program', patternReady);
       const cover = await patternDo('cover'); facts.display = cover; await sleep(800);
       /** Share of pattern pixels and of the marker colour, leaving out the time label. */
       const look = (files, o = {}) => main(({ nativeImage }, { files: fl, o: opt }) => fl.map((f) => { const im = nativeImage.createFromPath(f); const { width: w, height: h } = im.getSize(); const b = im.toBitmap(); const P = [[0, 150, 136], [20, 40, 96], [242, 242, 242], [106, 143, 42]]; let n = 0; let ok = 0; let mark = 0; const px = Math.max(1, Math.floor(Math.sqrt((w * h) / 60000)));
@@ -137,7 +139,8 @@ const step = async (name, ms, fn) => { let t; try { return await Promise.race([f
       if (!mac) { const t = await patternDo('takeKey'); const h = await ui.evaluate(async () => { await window.burst.set({ hotkey: 'CommandOrControl+Alt+F10' }); return (await window.burst.state()).hotkey; }); if (t.ok) check('a shortcut another program holds is refused in plain words', !h.ok && /already uses/.test(h.text), h.text); }
     }
     const free = await ui.evaluate(async () => { await window.burst.set({ hotkey: 'CommandOrControl+Alt+F11' }); return (await window.burst.state()).hotkey; }); if (canCapture) check('a free shortcut is accepted', free.ok, free); else skip('a free shortcut is accepted', `needs a desktop; a Windows service is refused (${free.ok ? 'on' : 'refused'} here)`);
-  } catch (e) { failed = e.message; if (!checks.some((c) => c.pass === false)) { checks.push({ name: 'the run finished', pass: false, evidence: e.message }); console.log(`FAIL ${e.stack}`); } }
+    if (screens) await screens.check();
+  } catch (e) { failed = e.message; if (!checks.some((c) => c.pass === false)) { checks.push({ name: 'the run finished', pass: false, evidence: e.message }); console.log(`FAIL ${e.stack}`); } await blame(e, screens); }
   if (pattern) pattern.kill();
   let code = null; if (app) { const p = app.process(); const gone = new Promise((r) => p.once('exit', r)); app.evaluate(({ app: a }) => { a.quit(); }).catch(() => {}); code = await Promise.race([gone, sleep(20000).then(() => 'still running')]); if (code === 'still running') p.kill('SIGKILL'); if (!failed) { try { check('quits cleanly', code === 0, { code }); } catch (e) { failed = e.message; } } }
   if (!failed) { // the browser engine's own record of every address it asked for, from start to quit

@@ -4,6 +4,7 @@
 // each in one flat colour, so every frame proves whose window it shows. Settings of v0.1.0 are there from the start.
 // BURSTSHOT_CAPTURE=off: no desktop (a Windows service). Then only what works without pictures is checked.
 const fs = require('fs'); const os = require('os'); const path = require('path'); const { spawn, execFileSync } = require('child_process'); const { _electron } = require('playwright-core'); const { part, has } = require('./helpers/files');
+const { waitReady, screenWatch, screensOf, opening, launching, blame } = require('./helpers/machine');
 const ROOT = path.join(__dirname, '..', '..'); const OUT = path.resolve(process.env.BURSTSHOT_E2E_OUT || path.join(ROOT, 'test-results', 'apps')); const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const mac = process.platform === 'darwin'; const win32 = process.platform === 'win32'; const canCapture = process.env.BURSTSHOT_CAPTURE !== 'off'; const native = mac || win32; const linux = process.platform === 'linux' ? ['--no-sandbox', '--disable-gpu'] : [];
 const engine = process.env.BURSTSHOT_ENGINE_DIR || path.join(ROOT, 'engine', process.platform); const ffprobe = path.join(engine, `ffprobe${win32 ? '.exe' : ''}`);
@@ -15,12 +16,13 @@ const until = async (name, ms, fn) => { const end = Date.now() + ms; for (;;) { 
 const json = (f) => JSON.parse(fs.readFileSync(f, 'utf8')); const pad = (n) => String(n).padStart(2, '0');
 
 (async () => {
+  let screens = null; // the size of the screens at the start: when it changes on the way, the machine is named
   fs.rmSync(OUT, { recursive: true, force: true }); const dataDir = path.join(OUT, 'data'); const outDir = path.join(OUT, 'bursts'); const share = path.join(OUT, 'share'); for (const d of [dataDir, outDir, share]) fs.mkdirSync(d, { recursive: true });
   const old = { fps: 5, seconds: 30, size: '1280', quality: 71, export: 'jpeg', outDir, hotkey: 'CommandOrControl+Alt+F9', openFolder: false, area: { mode: 'screen', display: 'cursor' } }; fs.writeFileSync(path.join(dataDir, 'settings.json'), JSON.stringify(old)); // as v0.1.0 wrote it
   let app = null; let pattern = null; let failed = null; let url = ''; const sample = async (cmd) => { const o = await (await fetch(url + cmd, { signal: AbortSignal.timeout(20000) })).json(); if (o.error) throw new Error(`sample ${cmd}: ${o.error}`); return o; };
   try {
-    app = await _electron.launch({ executablePath: process.env.BURSTSHOT_APP_EXE || undefined, args: [...(process.env.BURSTSHOT_APP_EXE ? [] : [ROOT]), ...linux], timeout: 60000, env: { ...process.env, BURSTSHOT_DATA_DIR: dataDir, BURSTSHOT_NO_OPEN: '1' } });
-    const main = (fn, a) => within('an answer from BurstShot', 90000, () => app.evaluate(fn, a)); await until('BurstShot starts', 20000, () => main(({ app: a }) => !!a.burstshot));
+    app = await launching(() => _electron.launch({ executablePath: process.env.BURSTSHOT_APP_EXE || undefined, args: [...(process.env.BURSTSHOT_APP_EXE ? [] : [ROOT]), ...linux], timeout: 180000, env: { ...process.env, BURSTSHOT_DATA_DIR: dataDir, BURSTSHOT_NO_OPEN: '1' } }));
+    const main = (fn, a) => within('an answer from BurstShot', 90000, () => app.evaluate(fn, a)); await waitReady('BurstShot', () => main(({ app: a }) => !!a.burstshot), { alive: () => app.process().exitCode === null }); screens = await screenWatch(screensOf(() => app));
     const pageP = app.waitForEvent('window'); await main(({ app: a }) => { a.burstshot.showWindow({ loading: false }); }); const ui = await pageP; await ui.waitForLoadState(); ui.setDefaultTimeout(10000); await ui.waitForFunction(() => window.burst && !document.getElementById('loading'));
     const op = (name, a) => ui.evaluate(([n, x]) => window.burst[n](x), [name, a]); const autoState = () => main(({ app: a }) => { const s = a.burstshot.state(); return { runs: s.auto.runs, paused: s.auto.paused, queue: s.auto.queue, menu: a.burstshot.trayMenu().items.map((i) => i.label), tip: a.burstshot.tray ? 'tray' : '' }; });
     const history = async (f = {}) => (await op('history', f)).rows; const idle = (ms) => until('all runs end', ms, async () => !(await autoState()).runs.length); const sent = (ms) => until('the queue empties', ms, async () => { const q = (await autoState()).queue; return !q.sending && !q.verifying && !q.queued; });
@@ -37,7 +39,7 @@ const json = (f) => JSON.parse(fs.readFileSync(f, 'utf8')); const pad = (n) => S
 
     const samples = async () => {
       const penv = { ...process.env }; delete penv.ELECTRON_RUN_AS_NODE; pattern = spawn(require('electron'), [path.join(__dirname, 'pattern', 'main.js'), ...linux], { stdio: ['ignore', 'pipe', 'ignore'], env: penv });
-      await within('the sample program', 30000, () => new Promise((resolve, reject) => { let b = ''; pattern.once('exit', (c) => reject(new Error(`the sample program ended (${c})`))); pattern.stdout.on('data', (d) => { b += d; const m = /PATTERN (\{.*"port":(\d+).*\})/.exec(b); if (m) { url = `http://127.0.0.1:${m[2]}/`; resolve(); } }); }));
+      await opening('the sample program', () => new Promise((resolve, reject) => { let b = ''; pattern.once('exit', (c) => reject(new Error(`the sample program ended (${c})`))); pattern.stdout.on('data', (d) => { b += d; const m = /PATTERN (\{.*"port":(\d+).*\})/.exec(b); if (m) { url = `http://127.0.0.1:${m[2]}/`; resolve(); } }); }));
     };
     /** Which of the two overlapping samples the system's list puts in front. */
     const inFront = async () => (await main(({ app: a }) => a.burstshot.auto.watch.look(0))).filter((w) => /^Sample (red|private)$/.test(w.title)).map((w) => `${w.title} ${w.covered.toFixed(2)}`);
@@ -126,7 +128,8 @@ const json = (f) => JSON.parse(fs.readFileSync(f, 'utf8')); const pad = (n) => S
       await sent(30000); await ui.click('.tabs [data-view=history]'); await ui.waitForSelector('#v-history article'); await ui.screenshot({ path: path.join(OUT, 'ui-history.png') }); await ui.click('.tabs [data-view=schedules]'); await ui.waitForSelector('#v-schedules article'); await ui.screenshot({ path: path.join(OUT, 'ui-schedules.png') });
       const exp = path.join(OUT, 'history.json'); await main(({ app: a }, f) => a.burstshot.auto.exportHistory(f, 'json'), exp); check('the history is saved to a file', json(exp).length >= 5, { lines: json(exp).length }); fs.rmSync(exp);
     }
-  } catch (e) { failed = e.message; if (!checks.some((c) => c.pass === false)) { checks.push({ name: 'the run finished', pass: false, evidence: e.message }); console.log(`FAIL ${e.stack}`); } try { console.log('--- app log\n', fs.readFileSync(path.join(dataDir, 'burstshot.log'), 'utf8').split('\n').slice(-25).join('\n')); } catch { /* none */ } }
+    if (screens) await screens.check();
+  } catch (e) { failed = e.message; if (!checks.some((c) => c.pass === false)) { checks.push({ name: 'the run finished', pass: false, evidence: e.message }); console.log(`FAIL ${e.stack}`); } await blame(e, screens); try { console.log('--- app log\n', fs.readFileSync(path.join(dataDir, 'burstshot.log'), 'utf8').split('\n').slice(-25).join('\n')); } catch { /* none */ } }
   if (pattern) pattern.kill();
   if (app) { const p = app.process(); const gone = new Promise((r) => p.once('exit', r)); app.evaluate(({ app: a }) => { a.quit(); }).catch(() => {}); const code = await Promise.race([gone, sleep(20000).then(() => 'still running')]); if (code === 'still running') p.kill('SIGKILL'); if (!failed) try { check('quits cleanly', code === 0, { code }); } catch (e) { failed = e.message; } }
   const sum = { when: new Date().toISOString(), platform: `${process.platform} ${os.release()}`, packaged: !!process.env.BURSTSHOT_APP_EXE, launches: 1, passed: checks.filter((c) => c.pass).length, failed: checks.filter((c) => c.pass === false).length, skipped: checks.filter((c) => c.skipped).length, checks, facts };

@@ -4,6 +4,7 @@
 // Two screens: real ones if the machine has them; a virtual one on a Mac (it exists only while this test runs). With one
 // screen a tall window stands in for the second one and every result says SIMULATED SCREEN.
 const fs = require('fs'); const os = require('os'); const path = require('path'); const { spawn, execFileSync } = require('child_process'); const { _electron } = require('playwright-core'); const { part } = require('./helpers/files');
+const { waitReady, screenWatch, screensOf, opening, launching, blame } = require('./helpers/machine');
 const ROOT = path.join(__dirname, '..', '..'); const OUT = path.resolve(process.env.BURSTSHOT_E2E_OUT || path.join(ROOT, 'test-results', 'follow')); const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const mac = process.platform === 'darwin'; const win32 = process.platform === 'win32'; const canCapture = process.env.BURSTSHOT_CAPTURE !== 'off'; const linux = process.platform === 'linux' ? ['--no-sandbox', '--disable-gpu'] : [];
 const engine = process.env.BURSTSHOT_ENGINE_DIR || path.join(ROOT, 'engine', process.platform); const tool = (n) => { const f = `${n}${win32 ? '.exe' : ''}`; const own = path.join(engine, f); return fs.existsSync(own) || !process.env.BURSTSHOT_APP_EXE ? own : path.join(path.dirname(process.env.BURSTSHOT_APP_EXE), 'resources', 'engine', f); };
@@ -22,12 +23,13 @@ function colour(f, x, y, at) {
 }
 
 (async () => {
+  let watch = null; // the size of the screens at the start: when it changes on the way, the machine is named
   fs.rmSync(OUT, { recursive: true, force: true }); const dataDir = path.join(OUT, 'data'); const outDir = path.join(OUT, 'bursts'); for (const d of [dataDir, outDir]) fs.mkdirSync(d, { recursive: true });
   let app = null; let pattern = null; let helper = null; let failed = null; let url = ''; const sample = async (cmd) => { const o = await (await fetch(url + cmd, { signal: AbortSignal.timeout(20000) })).json(); if (o.error) throw new Error(`sample ${cmd}: ${o.error}`); return o; };
   const ask = (line) => within(`the screen helper: ${line}`, 10000, () => new Promise((resolve) => { helper.stdout.once('data', (d) => resolve(String(d).trim())); helper.stdin.write(`${line}\n`); }));
   try {
-    app = await _electron.launch({ executablePath: process.env.BURSTSHOT_APP_EXE || undefined, args: [...(process.env.BURSTSHOT_APP_EXE ? [] : [ROOT]), ...linux], timeout: 60000, env: { ...process.env, BURSTSHOT_DATA_DIR: dataDir, BURSTSHOT_NO_OPEN: '1' } });
-    const main = (fn, a) => within('an answer from BurstShot', 60000, () => app.evaluate(fn, a)); await until('BurstShot starts', 20000, () => main(({ app: a }) => !!a.burstshot));
+    app = await launching(() => _electron.launch({ executablePath: process.env.BURSTSHOT_APP_EXE || undefined, args: [...(process.env.BURSTSHOT_APP_EXE ? [] : [ROOT]), ...linux], timeout: 180000, env: { ...process.env, BURSTSHOT_DATA_DIR: dataDir, BURSTSHOT_NO_OPEN: '1' } }));
+    const main = (fn, a) => within('an answer from BurstShot', 60000, () => app.evaluate(fn, a)); await waitReady('BurstShot', () => main(({ app: a }) => !!a.burstshot), { alive: () => app.process().exitCode === null });
     // Watch the icon from outside: every picture and tooltip the program puts on it.
     await main(({ app: a }) => { const t = a.burstshot.tray; const seen = a.seen = { pictures: [], tips: [] }; const names = new Map(); const s = t.setImage.bind(t); const p = t.setToolTip.bind(t); t.setImage = (i) => { const u = i.toDataURL(); if (!names.has(u)) names.set(u, names.size); seen.pictures.push({ t: performance.now(), n: names.get(u), url: u }); s(i); }; t.setToolTip = (x) => { seen.tips.push(x); p(x); }; });
     if (!canCapture) {
@@ -42,7 +44,8 @@ function colour(f, x, y, at) {
         home = await main(({ screen }) => screen.getCursorScreenPoint()); if (screens.length === 1) { const r = await ask('add 1080 1920'); facts.virtualScreen = r; if (r.startsWith('ok')) screens = await until('the virtual screen', 10000, async () => { const l = await list(); return l.length > 1 && l; }).catch(() => screens); }
       }
       const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE; pattern = spawn(require('electron'), [path.join(__dirname, 'pattern', 'main.js'), ...linux], { stdio: ['ignore', 'pipe', 'ignore'], env });
-      await within('the pattern program', 30000, () => new Promise((resolve, reject) => { let b = ''; pattern.once('exit', (c) => reject(new Error(`the pattern program ended (${c})`))); pattern.stdout.on('data', (d) => { b += d; const m = /PATTERN (\{.*"port":(\d+).*\})/.exec(b); if (m) { url = `http://127.0.0.1:${m[2]}/`; resolve(); } }); }));
+      await opening('the pattern program', () => new Promise((resolve, reject) => { let b = ''; pattern.once('exit', (c) => reject(new Error(`the pattern program ended (${c})`))); pattern.stdout.on('data', (d) => { b += d; const m = /PATTERN (\{.*"port":(\d+).*\})/.exec(b); if (m) { url = `http://127.0.0.1:${m[2]}/`; resolve(); } }); }));
+      watch = await screenWatch(screensOf(() => app)); // after the test's own second screen is there
       const real = screens.length > 1; const kind = real ? (linux.length || String(facts.virtualScreen).startsWith('ok') ? ' (virtual second screen, real capture)' : ' (two real screens)') : ' (SIMULATED SCREEN: a tall window stands in for it)'; label = kind; facts.screens = kind.trim();
       const { colours } = await sample('screens'); let A; let B; let move; // A: vertical, B: horizontal
       const point = (x, y) => { if (mac) return ask(`move ${x} ${y}`); if (win32) { execFileSync('powershell', ['-NoProfile', '-Command', `Add-Type -A System.Windows.Forms;[Windows.Forms.Cursor]::Position=New-Object Drawing.Point(${x},${y})`]); return null; } execFileSync('xdotool', ['mousemove', String(x), String(y)]); return null; };
@@ -95,13 +98,15 @@ function colour(f, x, y, at) {
       const canUnplug = linux.length || String(facts.virtualScreen).startsWith('ok') || !real; const gone = !real || mac ? A : B; const left = gone === A ? B : A;
       if (canUnplug) {
         await move(gone); await sleep(500); await main(({ app: a }) => { a.burstshot.win?.hide(); }); if (real) await begin({ fps: 5, seconds: 0 }); else { await move(B); await begin({ fps: 5, seconds: 0 }); } await frames(6); if (!real) { await move(A); await sleep(1500); }
+        watch = null; // from here the test itself takes a screen away
         if (!real) await main(({ app: a }) => { const x = a.burstshot.areas; const all = x.displays; x.displays = () => all().filter((d) => d.id !== 'stand-in'); a.pointerOn = x.displays()[0].id; }); else if (mac) await ask('remove'); else execFileSync('xrandr', ['--output', 'DUMMY1', '--off']);
         const n = (await live()).frames; await sleep(3000); await frames(n + 8); const stay = (real && (await list()).find((d) => String(d.id) === String(left.id))) || left; /* a virtual machine may change its main screen when the other one goes */ const u = await end(); const last = u.screens.switches.at(-1); const f = pics(u.dir); const tail = probe(f.at(-1)); const m = probe(part(u.dir, 'burst.mp4')); keep(u.dir, 'unplugged');
         check('when the recorded screen is unplugged the burst goes on with the one left', !u.error && u.frames > n + 5 && /disconnected/.test(last.why) && (tail.width === px(stay)[0] || (stay.width !== left.width && Math.abs(tail.width / tail.height - stay.width / stay.height) < 0.01) /* the screen changed its size while its picture was already open: the shape counts */) && colour(f.at(-1), 0.45, 0.2) !== 'black' && Math.abs(m.seconds - u.durationMs / 1000) <= 0.25, { framesAfter: u.frames - n, why: last.why, last: `${tail.width}x${tail.height}`, mp4: m, notes: u.notes });
       } else skip('unplugging a screen', 'only done with a virtual screen');
       if (home) await ask(`move ${Math.round(home.x)} ${Math.round(home.y)}`);
     }
-  } catch (e) { failed = e.message; if (!checks.some((c) => c.pass === false)) { checks.push({ name: 'the run finished', pass: false, evidence: e.message }); console.log(`FAIL ${e.stack}`); } try { console.log('--- app log\n', fs.readFileSync(path.join(dataDir, 'burstshot.log'), 'utf8').split('\n').slice(-25).join('\n')); } catch { /* none */ } }
+    if (watch) await watch.check();
+  } catch (e) { failed = e.message; if (!checks.some((c) => c.pass === false)) { checks.push({ name: 'the run finished', pass: false, evidence: e.message }); console.log(`FAIL ${e.stack}`); } await blame(e, watch); try { console.log('--- app log\n', fs.readFileSync(path.join(dataDir, 'burstshot.log'), 'utf8').split('\n').slice(-25).join('\n')); } catch { /* none */ } }
   if (pattern) pattern.kill(); if (helper) helper.stdin.end();
   if (app) { const p = app.process(); const gone = new Promise((r) => p.once('exit', r)); app.evaluate(({ app: a }) => { a.quit(); }).catch(() => {}); const code = await Promise.race([gone, sleep(20000).then(() => 'still running')]); if (code === 'still running') p.kill('SIGKILL'); label = ''; if (!failed) try { check('quits cleanly', code === 0, { code }); } catch (e) { failed = e.message; } }
   const sum = { when: new Date().toISOString(), platform: `${process.platform} ${os.release()}`, packaged: !!process.env.BURSTSHOT_APP_EXE, launches: 1, passed: checks.filter((c) => c.pass).length, failed: checks.filter((c) => c.pass === false).length, skipped: checks.filter((c) => c.skipped).length, checks, facts };
