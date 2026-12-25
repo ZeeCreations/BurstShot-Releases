@@ -94,6 +94,10 @@ jobs:
         if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.') && !startsWith(env.VERSION, '0.2.') && !startsWith(env.VERSION, '0.3.') && !startsWith(env.VERSION, '0.4.')
         working-directory: desktop-check
         run: node test/e2e/learning.js
+      - name: "Terms of use: asked once, and nothing records before they are accepted"
+        if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.') && !startsWith(env.VERSION, '0.2.') && !startsWith(env.VERSION, '0.3.') && !startsWith(env.VERSION, '0.4.') && env.VERSION != '0.5.0'
+        working-directory: desktop-check
+        run: node test/e2e/terms.js
       - name: "Keys, mouse and controller in a shot: the screens and files, with simulated inputs"
         if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.') && !startsWith(env.VERSION, '0.2.') && !startsWith(env.VERSION, '0.3.') && !startsWith(env.VERSION, '0.4.') && env.VERSION != '0.5.0'
         working-directory: desktop-check

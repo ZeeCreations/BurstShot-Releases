@@ -3,7 +3,7 @@
 // (BURSTSHOT_APP_EXE) or the source tree, stops at the first failure. It records only the test's own sample windows,
 // each in one flat colour, so every frame proves whose window it shows. Settings of v0.1.0 are there from the start.
 // BURSTSHOT_CAPTURE=off: no desktop (a Windows service). Then only what works without pictures is checked.
-const fs = require('fs'); const os = require('os'); const path = require('path'); const { spawn, execFileSync } = require('child_process'); const { _electron } = require('playwright-core'); const { part, has } = require('./helpers/files');
+const { agree } = require('./helpers/terms'); const fs = require('fs'); const os = require('os'); const path = require('path'); const { spawn, execFileSync } = require('child_process'); const { _electron } = require('playwright-core'); const { part, has } = require('./helpers/files');
 const { waitReady, screenWatch, screensOf, opening, launching, blame } = require('./helpers/machine');
 const ROOT = path.join(__dirname, '..', '..'); const OUT = path.resolve(process.env.BURSTSHOT_E2E_OUT || path.join(ROOT, 'test-results', 'apps')); const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const mac = process.platform === 'darwin'; const win32 = process.platform === 'win32'; const canCapture = process.env.BURSTSHOT_CAPTURE !== 'off'; const native = mac || win32; const linux = process.platform === 'linux' ? ['--no-sandbox', '--disable-gpu'] : [];
@@ -21,7 +21,7 @@ const json = (f) => JSON.parse(fs.readFileSync(f, 'utf8')); const pad = (n) => S
   const old = { fps: 5, seconds: 30, size: '1280', quality: 71, export: 'jpeg', outDir, hotkey: 'CommandOrControl+Alt+F9', openFolder: false, area: { mode: 'screen', display: 'cursor' } }; fs.writeFileSync(path.join(dataDir, 'settings.json'), JSON.stringify(old)); // as v0.1.0 wrote it
   let app = null; let pattern = null; let failed = null; let url = ''; const sample = async (cmd) => { const o = await (await fetch(url + cmd, { signal: AbortSignal.timeout(20000) })).json(); if (o.error) throw new Error(`sample ${cmd}: ${o.error}`); return o; };
   try {
-    app = await launching(() => _electron.launch({ executablePath: process.env.BURSTSHOT_APP_EXE || undefined, args: [...(process.env.BURSTSHOT_APP_EXE ? [] : [ROOT]), ...linux], timeout: 180000, env: { ...process.env, BURSTSHOT_DATA_DIR: dataDir, BURSTSHOT_NO_OPEN: '1' } }));
+    app = await launching(() => _electron.launch({ executablePath: process.env.BURSTSHOT_APP_EXE || undefined, args: [...(process.env.BURSTSHOT_APP_EXE ? [] : [ROOT]), ...linux], timeout: 180000, env: { ...process.env, BURSTSHOT_DATA_DIR: agree(dataDir), BURSTSHOT_NO_OPEN: '1' } }));
     const main = (fn, a) => within('an answer from BurstShot', 90000, () => app.evaluate(fn, a)); await waitReady('BurstShot', () => main(({ app: a }) => !!a.burstshot), { alive: () => app.process().exitCode === null }); screens = await screenWatch(screensOf(() => app));
     const pageP = app.waitForEvent('window'); await main(({ app: a }) => { a.burstshot.showWindow({ loading: false }); }); const ui = await pageP; await ui.waitForLoadState(); ui.setDefaultTimeout(10000); await ui.waitForFunction(() => window.burst && !document.getElementById('loading'));
     const op = (name, a) => ui.evaluate(([n, x]) => window.burst[n](x), [name, a]); const autoState = () => main(({ app: a }) => { const s = a.burstshot.state(); return { runs: s.auto.runs, paused: s.auto.paused, queue: s.auto.queue, menu: a.burstshot.trayMenu().items.map((i) => i.label), tip: a.burstshot.tray ? 'tray' : '' }; });
