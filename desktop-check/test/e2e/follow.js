@@ -3,7 +3,7 @@
 // at the first failure. Only flat test colours are recorded: every screen is covered with its own colour.
 // Two screens: real ones if the machine has them; a virtual one on a Mac (it exists only while this test runs). With one
 // screen a tall window stands in for the second one and every result says SIMULATED SCREEN.
-const fs = require('fs'); const os = require('os'); const path = require('path'); const { spawn, execFileSync } = require('child_process'); const { _electron } = require('playwright-core'); const { part } = require('./helpers/files');
+const { agree } = require('./helpers/terms'); const fs = require('fs'); const os = require('os'); const path = require('path'); const { spawn, execFileSync } = require('child_process'); const { _electron } = require('playwright-core'); const { part } = require('./helpers/files');
 const { waitReady, screenWatch, screensOf, opening, launching, blame } = require('./helpers/machine');
 const ROOT = path.join(__dirname, '..', '..'); const OUT = path.resolve(process.env.BURSTSHOT_E2E_OUT || path.join(ROOT, 'test-results', 'follow')); const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const mac = process.platform === 'darwin'; const win32 = process.platform === 'win32'; const canCapture = process.env.BURSTSHOT_CAPTURE !== 'off'; const linux = process.platform === 'linux' ? ['--no-sandbox', '--disable-gpu'] : [];
@@ -30,7 +30,7 @@ function colour(f, x, y, at) {
   let app = null; let pattern = null; let helper = null; let failed = null; let url = ''; const sample = async (cmd) => { const o = await (await fetch(url + cmd, { signal: AbortSignal.timeout(20000) })).json(); if (o.error) throw new Error(`sample ${cmd}: ${o.error}`); return o; };
   const ask = (line) => within(`the screen helper: ${line}`, 10000, () => new Promise((resolve) => { helper.stdout.once('data', (d) => resolve(String(d).trim())); helper.stdin.write(`${line}\n`); }));
   try {
-    app = await launching(() => _electron.launch({ executablePath: process.env.BURSTSHOT_APP_EXE || undefined, args: [...(process.env.BURSTSHOT_APP_EXE ? [] : [ROOT]), ...linux], timeout: 180000, env: { ...process.env, BURSTSHOT_DATA_DIR: dataDir, BURSTSHOT_NO_OPEN: '1' } }));
+    app = await launching(() => _electron.launch({ executablePath: process.env.BURSTSHOT_APP_EXE || undefined, args: [...(process.env.BURSTSHOT_APP_EXE ? [] : [ROOT]), ...linux], timeout: 180000, env: { ...process.env, BURSTSHOT_DATA_DIR: agree(dataDir), BURSTSHOT_NO_OPEN: '1' } }));
     const main = (fn, a) => within('an answer from BurstShot', 60000, () => app.evaluate(fn, a)); await waitReady('BurstShot', () => main(({ app: a }) => !!a.burstshot), { alive: () => app.process().exitCode === null });
     // Watch the icon from outside: every picture and tooltip the program puts on it.
     await main(({ app: a }) => { const t = a.burstshot.tray; const seen = a.seen = { pictures: [], tips: [] }; const names = new Map(); const s = t.setImage.bind(t); const p = t.setToolTip.bind(t); t.setImage = (i) => { const u = i.toDataURL(); if (!names.has(u)) names.set(u, names.size); seen.pictures.push({ t: performance.now(), n: names.get(u), url: u }); s(i); }; t.setToolTip = (x) => { seen.tips.push(x); p(x); }; });

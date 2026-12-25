@@ -4,7 +4,7 @@
 // checked to be pattern before it is kept, and deleted when it is not.
 // BURSTSHOT_CAPTURE=off: this session has no desktop (a Windows service). Then the capture checks are reported as
 // SKIPPED, and starting a burst must fail in plain words without hanging.
-const fs = require('fs'); const os = require('os'); const path = require('path'); const http = require('http');
+const { agree } = require('./helpers/terms'); const fs = require('fs'); const os = require('os'); const path = require('path'); const http = require('http');
 const { spawn, execFileSync } = require('child_process');
 const { _electron } = require('playwright-core'); const { part, has, frames } = require('./helpers/files');
 const { waitReady, screenWatch, screensOf, opening, launching, blame } = require('./helpers/machine');
@@ -27,7 +27,7 @@ const step = async (name, ms, fn) => { let t; try { return await Promise.race([f
   const patternDo = async (cmd) => { const o = await (await fetch(patternUrl + cmd, { signal: AbortSignal.timeout(20000) })).json(); if (o.error) throw new Error(`pattern ${cmd}: ${o.error}`); return o; };
   try {
     app = await launching(() => _electron.launch({ executablePath: process.env.BURSTSHOT_APP_EXE || undefined, args: [...(process.env.BURSTSHOT_APP_EXE ? [] : [ROOT]), ...linux, `--log-net-log=${path.join(OUT, 'net.json')}`], timeout: 180000,
-      env: { ...process.env, BURSTSHOT_DATA_DIR: dataDir, BURSTSHOT_NO_OPEN: '1', BURSTSHOT_UPDATE_FEED: `http://127.0.0.1:${feed.address().port}/` } }));
+      env: { ...process.env, BURSTSHOT_DATA_DIR: agree(dataDir), BURSTSHOT_NO_OPEN: '1', BURSTSHOT_UPDATE_FEED: `http://127.0.0.1:${feed.address().port}/` } }));
     const main = (fn, a) => step('an answer from BurstShot', 90000, () => app.evaluate(fn, a));
     await waitReady('BurstShot', () => main(({ app: a }) => !!a.burstshot), { alive: () => app.process().exitCode === null }); screens = await screenWatch(screensOf(() => app));
 
