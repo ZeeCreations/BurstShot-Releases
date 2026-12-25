@@ -18,7 +18,7 @@ const json = (f) => JSON.parse(fs.readFileSync(f, 'utf8')); const text = (d, end
 /** One channel of a sound file as numbers from -1 to 1. */
 const wave = (f, rate = 8000) => { const b = execFileSync(tool('ffmpeg'), ['-v', 'error', '-i', f, '-vn', '-ac', '1', '-ar', String(rate), '-f', 'f32le', '-'], { maxBuffer: 2 ** 28 }); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length - (b.length % 4))); };
 /** The moments (ms) at which the tone gets loud: the first quarter of every second of the computer's clock. */
-const pulses = (w, rate = 8000) => { const n = rate / 200; const e = []; for (let i = 0; i + n <= w.length; i += n) { let m = 0; for (let j = 0; j < n; j++) m = Math.max(m, Math.abs(w[i + j])); e.push(m); } const top = Math.max(...e); const out = []; for (let i = 4; i < e.length; i++) if (e[i] > top * 0.5 && e.slice(i - 4, i).every((x) => x < top * 0.3)) out.push(i * 5); return out; };
+const pulses = (w, rate = 8000) => { const n = rate / 200; const e = []; for (let i = 0; i + n <= w.length; i += n) { let m = 0; for (let j = 0; j < n; j++) m = Math.max(m, Math.abs(w[i + j])); e.push(m); } const top = Math.max(...e); const out = []; for (let i = 5; i < e.length; i++) if (e[i] > top * 0.5 && e[i - 1] <= top * 0.5 && e.slice(i - 5, i - 1).every((x) => x < top * 0.3)) out.push(i * 5); /* the piece in which the tone begins may be half loud */ return out; };
 
 (async () => {
   let watch = null; // the size of the screens at the start: when it changes on the way, the machine is named
