@@ -11,6 +11,8 @@ static class Driver {
   [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(uint n, INPUT[] i, int size);
   [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint type);
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr w, System.Text.StringBuilder s, int n);
+  static string Title(IntPtr w) { var s = new System.Text.StringBuilder(200); GetWindowText(w, s, 200); return "'" + s + "'"; }
   [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
   [DllImport("kernel32.dll")] static extern void GetSystemTimePreciseAsFileTime(out long t);
 
@@ -35,7 +37,7 @@ static class Driver {
       case "wheel": return N(Mouse(0, 0, 0x800, I(1)));
       case "focus": return On(() => (a[1] == "secret" ? secret : text).Focus()) ? "ok" : "no";
       case "read": return On(() => "[" + text.Text.Replace("\r\n", "|") + "][" + secret.Text + "]");
-      case "front": return GetForegroundWindow() == On(() => form.Handle) ? "yes" : "no";
+      case "front": return GetForegroundWindow() == On(() => form.Handle) ? "yes" : "no, but " + Title(GetForegroundWindow());
       case "box": return On(() => { var r = form.RectangleToScreen(form.ClientRectangle); return r.X + " " + r.Y + " " + r.Width + " " + r.Height; });
       case "cpu": { var p = Process.GetProcessById(I(1)); return N(p.TotalProcessorTime.TotalMilliseconds) + " " + N(Now()) + " " + p.WorkingSet64; }
       default: return "unknown";
