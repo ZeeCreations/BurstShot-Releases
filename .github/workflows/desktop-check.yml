@@ -19,7 +19,7 @@ defaults:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       GH_TOKEN: ${{ github.token }}
@@ -82,6 +82,18 @@ jobs:
         if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.') && !startsWith(env.VERSION, '0.2.') && !startsWith(env.VERSION, '0.3.') && env.VERSION != '0.4.0'
         working-directory: desktop-check
         run: node test/e2e/layout.js
+      - name: "Flicker: very fast shots of a changing page, with the time of every picture"
+        if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.') && !startsWith(env.VERSION, '0.2.') && !startsWith(env.VERSION, '0.3.') && !startsWith(env.VERSION, '0.4.')
+        working-directory: desktop-check
+        run: node test/e2e/flicker.js
+      - name: "Smaller files only while the computer is idle, sizes and parts"
+        if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.') && !startsWith(env.VERSION, '0.2.') && !startsWith(env.VERSION, '0.3.') && !startsWith(env.VERSION, '0.4.')
+        working-directory: desktop-check
+        run: node test/e2e/packing.js
+      - name: "Learning with a sample app and a stand-in model on this machine"
+        if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.') && !startsWith(env.VERSION, '0.2.') && !startsWith(env.VERSION, '0.3.') && !startsWith(env.VERSION, '0.4.')
+        working-directory: desktop-check
+        run: node test/e2e/learning.js
       - name: Web page in Edge, live, with a real capture
         if: env.NONE != '1'
         working-directory: desktop-check
