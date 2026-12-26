@@ -31,6 +31,8 @@ jobs:
           foreach ($f in (Get-Item bs\*.exe, cc\*.exe)) { $p = Start-Process $f -ArgumentList '/S' -PassThru; if (!$p.WaitForExit(240000)) { "$($f.Name) still runs" }; "$($f.Name) exit $($p.ExitCode)" }
           Get-ChildItem "$env:LOCALAPPDATA\Programs" | Select-Object -ExpandProperty Name
           npm install --no-save --prefix app-look playwright-core@1.63.0
-      - name: Look
+      - name: Why the dock's window can't be recorded
         shell: pwsh
-        run: node app-look/dock/look.js "$env:LOCALAPPDATA\Programs\BurstShot\BurstShot.exe"
+        run: |
+          npm install --no-save --prefix app-look electron@45.8.2 koffi@2; node app-look/node_modules/electron/install.js
+          & app-look\node_modules\electron\dist\electron.exe app-look/dock/why.js | Out-Host; exit $LASTEXITCODE

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['claude/**']
-    paths: ['app-look/**', '.github/workflows/app-look.yml']
+    paths: ['app-look/*', '.github/workflows/app-look.yml']
 permissions:
   contents: read
 jobs:
