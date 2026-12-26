@@ -13,11 +13,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: ['qwen3-vl:4b-instruct', 'qwen3-vl:8b-instruct', 'qwen2.5vl:7b', 'qwen3.5:9b']
+        try:
+          - { model: 'qwen3.5:9b', think: 'off', enlarge: '' }
+          - { model: 'qwen3.5:9b', think: 'off', enlarge: '1.5' }
+          - { model: 'qwen3.5:9b', think: 'on', enlarge: '' }
+          - { model: 'gemma4:e4b', think: 'off', enlarge: '' }
+          - { model: 'ministral-3:8b', think: '', enlarge: '' }
         part: [1, 2, 3, 4, 5]
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    env: { GH_TOKEN: '${{ github.token }}', MODEL: '${{ matrix.model }}' }
+    timeout-minutes: 120
+    env: { GH_TOKEN: '${{ github.token }}', MODEL: '${{ matrix.try.model }}' }
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -36,5 +41,7 @@ jobs:
           up || { sudo systemctl status ollama --no-pager | tail -20; sudo systemctl restart ollama; up; }
           ollama pull "$MODEL" 2>&1 | tail -1; ollama list; ollama show "$MODEL"
       - name: Two of the ten practice sheets, with the next version's question
-        env: { NUM_CTX: '16384', THINK: 'off', TRIAL: 'on', SET: practice, PART: '${{ matrix.part }}' }
-        run: node model-check/exam.js program/resources/app "$MODEL" "$PART" 5
+        env: { NUM_CTX: '16384', THINK: '${{ matrix.try.think }}', ENLARGE: '${{ matrix.try.enlarge }}', TRIAL: 'on', SET: practice, PART: '${{ matrix.part }}' }
+        run: |
+          if [ -n "$ENLARGE" ]; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null; fi
+          node model-check/exam.js program/resources/app "$MODEL" "$PART" 5
