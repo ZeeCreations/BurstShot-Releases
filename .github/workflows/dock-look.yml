@@ -35,4 +35,6 @@ jobs:
         shell: pwsh
         run: |
           npm install --no-save --prefix app-look electron@45.8.2 koffi@2; node app-look/node_modules/electron/install.js
-          & app-look\node_modules\electron\dist\electron.exe app-look/dock/why.js | Out-Host; exit $LASTEXITCODE
+          & app-look\node_modules\electron\dist\electron.exe app-look/dock/why.js | Out-Host
+          Get-Process 'Command Center Dock' -ErrorAction SilentlyContinue | Stop-Process -Force  # started by the line above
+          & app-look\node_modules\electron\dist\electron.exe app-look/dock/why.js older | Out-Host; exit $LASTEXITCODE
