@@ -37,6 +37,6 @@ jobs:
           up() { for i in $(seq 60); do curl -fs http://127.0.0.1:11434/api/tags > /dev/null && return 0; sleep 1; done; return 1; }
           up || { sudo systemctl status ollama --no-pager | tail -20; sudo systemctl restart ollama; up; }
           ollama pull "$MODEL" 2>&1 | tail -1; ollama list; ollama show "$MODEL"
-      - name: Two of the ten practice cases, three pictures each
-        env: { THINK: '${{ matrix.try.think }}', PART: '${{ matrix.part }}' }
+      - name: Two of the ten cases of the program's own test, the final one
+        env: { SET: samples, THINK: '${{ matrix.try.think }}', PART: '${{ matrix.part }}' }
         run: node model-check/pictures.js program/resources/app "$MODEL" "$PART" 5
