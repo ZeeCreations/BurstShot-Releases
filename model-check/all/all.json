@@ -1,0 +1,590 @@
+[
+ {
+  "id": "practice-1",
+  "file": "sheet-01.jpg",
+  "what": "an error message",
+  "where": "B3",
+  "seconds": 24,
+  "times": [
+   0,
+   3,
+   6,
+   9,
+   12,
+   15,
+   18,
+   21
+  ],
+  "from": 6,
+  "to": 21,
+  "say": "error|5021",
+  "pictures": [
+   {
+    "file": "../practice/picture-01-1.jpg",
+    "time": 0,
+    "stood": 0,
+    "bad": false
+   },
+   {
+    "file": "../practice/picture-01-3.jpg",
+    "time": 6,
+    "stood": 2,
+    "bad": true
+   },
+   {
+    "file": "../practice/picture-01-8.jpg",
+    "time": 21,
+    "stood": 1,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "practice-2",
+  "file": "sheet-02.jpg",
+  "what": "a button whose words are cut off",
+  "where": "A3",
+  "seconds": 24,
+  "times": [
+   0,
+   3,
+   6,
+   9,
+   12,
+   15,
+   18,
+   21
+  ],
+  "from": 0,
+  "to": 21,
+  "say": "cut|trunc|incomplete|clipp",
+  "pictures": [
+   {
+    "file": "../practice/picture-02-1.jpg",
+    "time": 0,
+    "stood": 0,
+    "bad": true
+   },
+   {
+    "file": "../practice/picture-02-8.jpg",
+    "time": 21,
+    "stood": 1,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "practice-3",
+  "file": "sheet-03.jpg",
+  "what": "text on top of other text",
+  "where": "A1",
+  "seconds": 24,
+  "times": [
+   0,
+   3,
+   6,
+   9,
+   12,
+   15,
+   18,
+   21
+  ],
+  "from": 9,
+  "to": 21,
+  "say": "overl|cover|on top|obscur",
+  "pictures": [
+   {
+    "file": "../practice/picture-03-1.jpg",
+    "time": 0,
+    "stood": 0,
+    "bad": false
+   },
+   {
+    "file": "../practice/picture-03-4.jpg",
+    "time": 9,
+    "stood": 0,
+    "bad": true
+   },
+   {
+    "file": "../practice/picture-03-8.jpg",
+    "time": 21,
+    "stood": 1,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "practice-4",
+  "file": "sheet-04.jpg",
+  "what": "a cover picture that is missing",
+  "where": "D1",
+  "seconds": 24,
+  "times": [
+   0,
+   3,
+   6,
+   9,
+   12,
+   15,
+   18,
+   21
+  ],
+  "from": 12,
+  "to": 21,
+  "say": "missing|placeholder|broken|not load",
+  "pictures": [
+   {
+    "file": "../practice/picture-04-1.jpg",
+    "time": 0,
+    "stood": 0,
+    "bad": false
+   },
+   {
+    "file": "../practice/picture-04-5.jpg",
+    "time": 12,
+    "stood": 1,
+    "bad": true
+   },
+   {
+    "file": "../practice/picture-04-8.jpg",
+    "time": 21,
+    "stood": 1,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "practice-5",
+  "file": "sheet-05.jpg",
+  "what": "a misspelled heading",
+  "where": "A1",
+  "seconds": 24,
+  "times": [
+   0,
+   3,
+   6,
+   9,
+   12,
+   15,
+   18,
+   21
+  ],
+  "from": 0,
+  "to": 21,
+  "say": "tilte|spell|typo",
+  "pictures": [
+   {
+    "file": "../practice/picture-05-1.jpg",
+    "time": 0,
+    "stood": 0,
+    "bad": true
+   },
+   {
+    "file": "../practice/picture-05-8.jpg",
+    "time": 21,
+    "stood": 1,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "practice-6",
+  "file": "sheet-06.jpg",
+  "what": "an empty chart",
+  "where": "B2",
+  "seconds": 24,
+  "times": [
+   0,
+   3,
+   6,
+   9,
+   12,
+   15,
+   18,
+   21
+  ],
+  "from": 9,
+  "to": 21,
+  "say": "empty|blank|no bars|no data|missing",
+  "pictures": [
+   {
+    "file": "../practice/picture-06-1.jpg",
+    "time": 0,
+    "stood": 0,
+    "bad": false
+   },
+   {
+    "file": "../practice/picture-06-4.jpg",
+    "time": 9,
+    "stood": 0,
+    "bad": true
+   },
+   {
+    "file": "../practice/picture-06-8.jpg",
+    "time": 21,
+    "stood": 1,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "practice-7",
+  "file": "sheet-07.jpg",
+  "what": "the side panel on top of the list",
+  "where": "B2",
+  "seconds": 24,
+  "times": [
+   0,
+   3,
+   6,
+   9,
+   12,
+   15,
+   18,
+   21
+  ],
+  "from": 15,
+  "to": 21,
+  "say": "overl|cover|obscur|misplac|out of place|wrong place|layout",
+  "pictures": [
+   {
+    "file": "../practice/picture-07-1.jpg",
+    "time": 0,
+    "stood": 0,
+    "bad": false
+   },
+   {
+    "file": "../practice/picture-07-6.jpg",
+    "time": 15,
+    "stood": 2,
+    "bad": true
+   },
+   {
+    "file": "../practice/picture-07-8.jpg",
+    "time": 21,
+    "stood": 1,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "practice-8",
+  "file": "sheet-08.jpg",
+  "what": "ratings that say NaN",
+  "where": "C2",
+  "seconds": 24,
+  "times": [
+   0,
+   3,
+   6,
+   9,
+   12,
+   15,
+   18,
+   21
+  ],
+  "from": 6,
+  "to": 21,
+  "say": "\\bnan\\b",
+  "pictures": [
+   {
+    "file": "../practice/picture-08-1.jpg",
+    "time": 0,
+    "stood": 0,
+    "bad": false
+   },
+   {
+    "file": "../practice/picture-08-3.jpg",
+    "time": 6,
+    "stood": 2,
+    "bad": true
+   },
+   {
+    "file": "../practice/picture-08-8.jpg",
+    "time": 21,
+    "stood": 1,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "practice-9",
+  "file": "sheet-09.jpg",
+  "what": "nothing is wrong",
+  "where": "",
+  "seconds": 24,
+  "times": [
+   0,
+   3,
+   6,
+   9,
+   12,
+   15,
+   18,
+   21
+  ],
+  "from": 0,
+  "to": 21,
+  "say": "",
+  "pictures": [
+   {
+    "file": "../practice/picture-09-1.jpg",
+    "time": 0,
+    "stood": 0,
+    "bad": false
+   },
+   {
+    "file": "../practice/picture-09-5.jpg",
+    "time": 12,
+    "stood": 1,
+    "bad": false
+   },
+   {
+    "file": "../practice/picture-09-8.jpg",
+    "time": 21,
+    "stood": 1,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "id": "practice-10",
+  "file": "sheet-10.jpg",
+  "what": "nothing is wrong",
+  "where": "",
+  "seconds": 24,
+  "times": [
+   0,
+   3,
+   6,
+   9,
+   12,
+   15,
+   18,
+   21
+  ],
+  "from": 0,
+  "to": 21,
+  "say": "",
+  "pictures": [
+   {
+    "file": "../practice/picture-10-1.jpg",
+    "time": 0,
+    "stood": 0,
+    "bad": false
+   },
+   {
+    "file": "../practice/picture-10-5.jpg",
+    "time": 12,
+    "stood": 1,
+    "bad": false
+   },
+   {
+    "file": "../practice/picture-10-8.jpg",
+    "time": 21,
+    "stood": 1,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "id": "sample-1",
+  "what": "an error message",
+  "where": "B2",
+  "say": "error|0x8|could not be read",
+  "pictures": [
+   {
+    "file": "../garden/sample-1-fine.jpg",
+    "time": 2,
+    "stood": 1,
+    "bad": false
+   },
+   {
+    "file": "../garden/sample-1-fault.jpg",
+    "time": 30,
+    "stood": 3,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "sample-2",
+  "what": "text that is cut off",
+  "where": "B1",
+  "say": "cut|trunc|incomplete|clipp",
+  "pictures": [
+   {
+    "file": "../garden/sample-2-fine.jpg",
+    "time": 2,
+    "stood": 1,
+    "bad": false
+   },
+   {
+    "file": "../garden/sample-2-fault.jpg",
+    "time": 30,
+    "stood": 3,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "sample-3",
+  "what": "two buttons on top of each other",
+  "where": "D3",
+  "say": "overl|cover|on top|obscur|cut|trunc|incomplete",
+  "pictures": [
+   {
+    "file": "../garden/sample-3-fine.jpg",
+    "time": 2,
+    "stood": 1,
+    "bad": false
+   },
+   {
+    "file": "../garden/sample-3-fault.jpg",
+    "time": 30,
+    "stood": 3,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "sample-4",
+  "what": "a picture that is missing",
+  "where": "B2",
+  "say": "missing|placeholder|broken|not load",
+  "pictures": [
+   {
+    "file": "../garden/sample-4-fine.jpg",
+    "time": 2,
+    "stood": 1,
+    "bad": false
+   },
+   {
+    "file": "../garden/sample-4-fault.jpg",
+    "time": 30,
+    "stood": 3,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "sample-5",
+  "what": "a misspelled button",
+  "where": "D3",
+  "say": "svae|spell|typo",
+  "pictures": [
+   {
+    "file": "../garden/sample-5-fine.jpg",
+    "time": 2,
+    "stood": 1,
+    "bad": false
+   },
+   {
+    "file": "../garden/sample-5-fault.jpg",
+    "time": 30,
+    "stood": 3,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "sample-6",
+  "what": "an empty area where the plants should be",
+  "where": "B2",
+  "say": "empty|blank|missing|no plants|nothing",
+  "pictures": [
+   {
+    "file": "../garden/sample-6-fine.jpg",
+    "time": 2,
+    "stood": 1,
+    "bad": false
+   },
+   {
+    "file": "../garden/sample-6-fault.jpg",
+    "time": 30,
+    "stood": 3,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "sample-7",
+  "what": "a list that slid out of its place",
+  "where": "A2",
+  "say": "slid|shift|place|align|overl|position|offset|cover|obscur",
+  "pictures": [
+   {
+    "file": "../garden/sample-7-fine.jpg",
+    "time": 2,
+    "stood": 1,
+    "bad": false
+   },
+   {
+    "file": "../garden/sample-7-fault.jpg",
+    "time": 30,
+    "stood": 3,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "sample-8",
+  "what": "broken characters in the list",
+  "where": "A2",
+  "say": "charact|garbl|encod|letter|symbol|unreadable|sense|question mark|\\?|spell|corrupt|instead of",
+  "pictures": [
+   {
+    "file": "../garden/sample-8-fine.jpg",
+    "time": 2,
+    "stood": 1,
+    "bad": false
+   },
+   {
+    "file": "../garden/sample-8-fault.jpg",
+    "time": 30,
+    "stood": 3,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "sample-9",
+  "what": "a screen that never finishes loading",
+  "where": "C2",
+  "say": "load",
+  "pictures": [
+   {
+    "file": "../garden/sample-9-fine.jpg",
+    "time": 2,
+    "stood": 1,
+    "bad": false
+   },
+   {
+    "file": "../garden/sample-9-fault.jpg",
+    "time": 30,
+    "stood": 24,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "sample-10",
+  "what": "text that can hardly be read",
+  "where": "B1",
+  "say": "pale|contrast|faint|hard|barely|light|unreadable|invisible|empty|missing",
+  "pictures": [
+   {
+    "file": "../garden/sample-10-fine.jpg",
+    "time": 2,
+    "stood": 1,
+    "bad": false
+   },
+   {
+    "file": "../garden/sample-10-fault.jpg",
+    "time": 30,
+    "stood": 3,
+    "bad": true
+   }
+  ]
+ }
+]
