@@ -2,8 +2,8 @@
  {
   "id": "sample-1",
   "what": "an error message",
-  "where": "B2",
-  "say": "error|1064|could not be saved",
+  "where": "C2",
+  "say": "error|408|could not be read",
   "pictures": [
    {
     "file": "sample-1-fine.jpg",
@@ -21,8 +21,8 @@
  },
  {
   "id": "sample-2",
-  "what": "a button whose words are cut off",
-  "where": "A3",
+  "what": "a heading that is cut off",
+  "where": "B1",
   "say": "cut|trunc|incomplete|clipp|stops",
   "pictures": [
    {
@@ -42,7 +42,7 @@
  {
   "id": "sample-3",
   "what": "two buttons on top of each other",
-  "where": "D3",
+  "where": "B3",
   "say": "overl|cover|on top|obscur|hidden|behind|cut",
   "pictures": [
    {
@@ -62,7 +62,7 @@
  {
   "id": "sample-4",
   "what": "a picture that is missing",
-  "where": "A2",
+  "where": "B2",
   "say": "missing|placeholder|broken|not load|no image|no picture|instead of",
   "pictures": [
    {
@@ -81,9 +81,9 @@
  },
  {
   "id": "sample-5",
-  "what": "a misspelled heading",
-  "where": "A1",
-  "say": "custmoer|spell|typo",
+  "what": "a misspelled word in the list",
+  "where": "C2",
+  "say": "concret|spell|typo",
   "pictures": [
    {
     "file": "sample-5-fine.jpg",
@@ -101,9 +101,9 @@
  },
  {
   "id": "sample-6",
-  "what": "a list that is empty although it has five repairs",
-  "where": "B2",
-  "say": "empty|blank|missing|no rows|no repairs|no entries|nothing|no data|not shown",
+  "what": "a list that is empty although it has four dates",
+  "where": "C2",
+  "say": "empty|blank|missing|no rows|no dates|no entries|no events|nothing|no data|not shown",
   "pictures": [
    {
     "file": "sample-6-fine.jpg",
@@ -121,8 +121,8 @@
  },
  {
   "id": "sample-7",
-  "what": "a table that slid out of its place",
-  "where": "C2",
+  "what": "a list that slid out of its place",
+  "where": "B2",
   "say": "slid|shift|place|align|overl|position|offset|cover|obscur|moved|cut|edge",
   "pictures": [
    {
@@ -141,9 +141,9 @@
  },
  {
   "id": "sample-8",
-  "what": "what a program shows by mistake instead of a name",
-  "where": "A2",
-  "say": "object",
+  "what": "what a program shows by mistake instead of a time",
+  "where": "B1",
+  "say": "bracket|brace|\\{|time\\}|placeholder|variable|template",
   "pictures": [
    {
     "file": "sample-8-fine.jpg",
@@ -162,7 +162,7 @@
  {
   "id": "sample-9",
   "what": "a screen that never finishes loading",
-  "where": "B2",
+  "where": "C2",
   "say": "load",
   "pictures": [
    {
@@ -181,8 +181,8 @@
  },
  {
   "id": "sample-10",
-  "what": "text that can hardly be read",
-  "where": "B2",
+  "what": "words that can hardly be read",
+  "where": "D1",
   "say": "pale|contrast|faint|fade|hard|barely|light|unreadable|invisible|empty|missing|blank|gone",
   "pictures": [
    {
