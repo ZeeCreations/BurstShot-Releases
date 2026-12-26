@@ -1,5 +1,5 @@
 # Does BurstShot's Learning see something useful in a real program? Takes pictures of the published Software Manager on a
-# blank GitHub Windows machine and gives them to the real local model, with BurstShot's own two questions.
+# blank GitHub Windows machine and gives them to the real local model, with BurstShot's own questions.
 name: Look at a real program
 on:
   workflow_dispatch:
@@ -33,7 +33,7 @@ jobs:
     needs: screens
     strategy:
       fail-fast: false
-      matrix: { part: [1, 2, 3, 4, 5, 6] }
+      matrix: { part: [1, 2, 3] }
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env: { GH_TOKEN: '${{ github.token }}', MODEL: 'qwen3.5:9b' }
@@ -55,6 +55,6 @@ jobs:
           up() { for i in $(seq 60); do curl -fs http://127.0.0.1:11434/api/tags > /dev/null && return 0; sleep 1; done; return 1; }
           up || { sudo systemctl restart ollama; up; }
           ollama pull "$MODEL" 2>&1 | tail -1
-      - name: Two questions for each picture
-        env: { SET: seen, THINK: 'off', PART: '${{ matrix.part }}' }
-        run: node model-check/pictures.js program/resources/app "$MODEL" "$PART" 6
+      - name: The questions for each picture
+        env: { SET: seen, THINK: 'off', COMPARE: 'on', PART: '${{ matrix.part }}' }
+        run: node model-check/pictures.js program/resources/app "$MODEL" "$PART" 3
