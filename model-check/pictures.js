@@ -1,0 +1,24 @@
+'use strict';
+// A trial of another way to ask: single pictures of the window in their full size instead of a sheet with many small ones.
+// Three pictures of each practice case, one question for each. A finding counts only when place, time and words fit.
+//   node pictures.js <folder of the unpacked program> <model> <part> <of>     PAIR=on: the picture before goes along
+const fs = require('fs'); const http = require('http'); const path = require('path'); const [root, name, part = '1', of = '1'] = process.argv.slice(2); const from = (f) => require(path.join(path.resolve(root), 'src', 'core', 'learning', f));
+const { FORM, take } = from('finding.js'); const pair = process.env.PAIR === 'on'; const think = process.env.THINK === 'on'; const d = path.join(__dirname, 'practice'); const list = JSON.parse(fs.readFileSync(path.join(d, 'practice.json'), 'utf8'));
+const question = fs.readFileSync(path.join(__dirname, 'pictures-question.txt'), 'utf8') + (pair ? '\nTwo pictures of the same window follow: first an earlier one, then the one to look at. The earlier one only shows how the window looked before. Report faults of the second picture only.\n' : '');
+const CHECK = ['error', 'cut', 'covered', 'spelling', 'senseless', 'pale', 'picture', 'empty', 'place', 'waiting']; const group = (o) => ({ type: 'object', additionalProperties: false, required: Object.keys(o), properties: o }); const { shots, ...fields } = FORM.properties.findings.items.properties; void shots;
+const form = group({ words: { type: 'string', maxLength: 1200 }, check: group(Object.fromEntries(CHECK.map((k) => [k, { type: 'string', maxLength: 200 }]))), findings: { type: 'array', maxItems: 6, items: group(fields) } });
+const ask = (data, pictures) => new Promise((ok, no) => { const body = JSON.stringify({ model: name, stream: false, ...(process.env.THINK ? { think } : {}), format: form, options: { temperature: 0, num_ctx: 16384, num_predict: think ? 8192 : 4096 }, messages: [{ role: 'system', content: question }, { role: 'user', content: data, images: pictures }] }); const q = http.request('http://127.0.0.1:11434/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } }, (r) => { let t = ''; r.setEncoding('utf8'); r.on('data', (x) => { t += x; }); r.on('end', () => { try { const j = JSON.parse(t); if (j.error) no(new Error(j.error)); else ok(j); } catch (e) { no(e); } }); }); q.on('error', no); q.end(body); });
+const near = (a, b) => Math.abs(a.charCodeAt(0) - b.charCodeAt(0)) <= 1 && Math.abs(a[1] - b[1]) <= 1;
+(async () => {
+  const sum = { found: 0, faults: 0, invented: 0, formed: 0, asked: 0 };
+  for (const t of list.filter((_, i) => i % Number(of) === Number(part) - 1)) {
+    let found = false; const say = t.say ? new RegExp(t.say, 'i') : null; const read = (f) => fs.readFileSync(path.join(d, f)).toString('base64');
+    for (const [i, p] of t.pictures.entries()) {
+      const at = Date.now(); sum.asked++; const data = `DATA\n${JSON.stringify({ app: 'sample', version: '1.0', why: 'a test of the model', time: p.time })}\nEND\nThe picture follows. Answer with the one JSON object.`; const j = await ask(data, [...(pair && i ? [read(t.pictures[i - 1].file)] : []), read(p.file)]); let a = null; try { a = JSON.parse(j.message.content); for (const f of a.findings) f.shots = [{ shot: t.id, time: p.time }]; } catch { /* the wrong form, said below */ }
+      const g = take(a || '', { shots: { [t.id]: t.seconds } }); if (!g.bad && !g.refused.length) sum.formed++; const bad = !!say && p.time >= t.from; console.log(`${t.id} at ${p.time} s [${bad ? `${t.what}, ${t.where}` : 'nothing is wrong'}] ${Math.round((Date.now() - at) / 1000)} s, tokens ${j.prompt_eval_count} in ${j.eval_count} out, ended ${j.done_reason}, thought ${(j.message.thinking || '').length}`); if (a) { console.log(`    words ${String(a.words).replace(/\s+/g, ' ').slice(0, 260)}`); for (const [k, v] of Object.entries(a.check || {})) if (!/^no\b.{0,3}$/i.test(v)) console.log(`    check ${k}: ${v}`); }
+      for (const f of g.findings) { const hit = bad && near(f.where, t.where) && say.test(`${f.seen} ${f.cause} ${f.change}`); if (hit) found = true; else sum.invented++; console.log(`    ${f.kind} ${f.where} ${hit ? 'RIGHT' : 'invented'}, sure ${f.confidence}: ${f.seen}`); } for (const x of g.refused) console.log(`    refused: ${x}`);
+    }
+    if (say) { sum.faults++; if (found) sum.found++; } console.log(`${t.id} ${say ? (found ? 'FOUND' : 'MISSED') : 'without a fault'}: ${t.what}`);
+  }
+  console.log(`SCORE ${name} pictures part ${part} of ${of} pair=${pair} think=${process.env.THINK || 'default'}: found ${sum.found} of ${sum.faults}, invented ${sum.invented}, formed ${sum.formed} of ${sum.asked}`);
+})().catch((e) => { console.log(`SCORE ${name}: could not finish: ${e.message}`); process.exitCode = 1; });

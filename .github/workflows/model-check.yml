@@ -14,14 +14,14 @@ jobs:
       fail-fast: false
       matrix:
         try:
-          - { model: 'qwen3.5:9b', think: 'off', enlarge: '' }
-          - { model: 'qwen3.5:9b', think: 'off', enlarge: '1.5' }
-          - { model: 'qwen3.5:9b', think: 'on', enlarge: '' }
-          - { model: 'gemma4:e4b', think: 'off', enlarge: '' }
-          - { model: 'ministral-3:8b', think: '', enlarge: '' }
+          - { model: 'qwen3.5:9b', think: 'off', pair: 'off' }
+          - { model: 'qwen3.5:9b', think: 'off', pair: 'on' }
+          - { model: 'gemma4:e4b', think: 'off', pair: 'off' }
+          - { model: 'ministral-3:8b', think: '', pair: 'off' }
+          - { model: 'qwen3-vl:8b-instruct', think: '', pair: 'off' }
         part: [1, 2, 3, 4, 5]
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     env: { GH_TOKEN: '${{ github.token }}', MODEL: '${{ matrix.try.model }}' }
     steps:
       - uses: actions/checkout@v4
@@ -40,8 +40,6 @@ jobs:
           up() { for i in $(seq 60); do curl -fs http://127.0.0.1:11434/api/tags > /dev/null && return 0; sleep 1; done; return 1; }
           up || { sudo systemctl status ollama --no-pager | tail -20; sudo systemctl restart ollama; up; }
           ollama pull "$MODEL" 2>&1 | tail -1; ollama list; ollama show "$MODEL"
-      - name: Two of the ten practice sheets, with the next version's question
-        env: { NUM_CTX: '16384', THINK: '${{ matrix.try.think }}', ENLARGE: '${{ matrix.try.enlarge }}', TRIAL: 'on', SET: practice, PART: '${{ matrix.part }}' }
-        run: |
-          if [ -n "$ENLARGE" ]; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null; fi
-          node model-check/exam.js program/resources/app "$MODEL" "$PART" 5
+      - name: Two of the ten practice cases, three pictures each
+        env: { THINK: '${{ matrix.try.think }}', PAIR: '${{ matrix.try.pair }}', PART: '${{ matrix.part }}' }
+        run: node model-check/pictures.js program/resources/app "$MODEL" "$PART" 5

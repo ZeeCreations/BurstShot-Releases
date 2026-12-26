@@ -16,7 +16,22 @@
    21
   ],
   "from": 6,
-  "to": 21
+  "to": 21,
+  "say": "error|5021",
+  "pictures": [
+   {
+    "file": "picture-01-1.jpg",
+    "time": 0
+   },
+   {
+    "file": "picture-01-3.jpg",
+    "time": 6
+   },
+   {
+    "file": "picture-01-8.jpg",
+    "time": 21
+   }
+  ]
  },
  {
   "id": "practice-2",
@@ -35,7 +50,18 @@
    21
   ],
   "from": 0,
-  "to": 21
+  "to": 21,
+  "say": "cut|trunc|incomplete|clipp",
+  "pictures": [
+   {
+    "file": "picture-02-1.jpg",
+    "time": 0
+   },
+   {
+    "file": "picture-02-8.jpg",
+    "time": 21
+   }
+  ]
  },
  {
   "id": "practice-3",
@@ -54,7 +80,22 @@
    21
   ],
   "from": 9,
-  "to": 21
+  "to": 21,
+  "say": "overl|cover|on top|obscur",
+  "pictures": [
+   {
+    "file": "picture-03-1.jpg",
+    "time": 0
+   },
+   {
+    "file": "picture-03-4.jpg",
+    "time": 9
+   },
+   {
+    "file": "picture-03-8.jpg",
+    "time": 21
+   }
+  ]
  },
  {
   "id": "practice-4",
@@ -73,7 +114,22 @@
    21
   ],
   "from": 12,
-  "to": 21
+  "to": 21,
+  "say": "missing|placeholder|broken|not load",
+  "pictures": [
+   {
+    "file": "picture-04-1.jpg",
+    "time": 0
+   },
+   {
+    "file": "picture-04-5.jpg",
+    "time": 12
+   },
+   {
+    "file": "picture-04-8.jpg",
+    "time": 21
+   }
+  ]
  },
  {
   "id": "practice-5",
@@ -92,7 +148,18 @@
    21
   ],
   "from": 0,
-  "to": 21
+  "to": 21,
+  "say": "tilte|spell|typo",
+  "pictures": [
+   {
+    "file": "picture-05-1.jpg",
+    "time": 0
+   },
+   {
+    "file": "picture-05-8.jpg",
+    "time": 21
+   }
+  ]
  },
  {
   "id": "practice-6",
@@ -111,7 +178,22 @@
    21
   ],
   "from": 9,
-  "to": 21
+  "to": 21,
+  "say": "empty|blank|no bars|no data|missing",
+  "pictures": [
+   {
+    "file": "picture-06-1.jpg",
+    "time": 0
+   },
+   {
+    "file": "picture-06-4.jpg",
+    "time": 9
+   },
+   {
+    "file": "picture-06-8.jpg",
+    "time": 21
+   }
+  ]
  },
  {
   "id": "practice-7",
@@ -130,7 +212,22 @@
    21
   ],
   "from": 15,
-  "to": 21
+  "to": 21,
+  "say": "overl|cover|obscur|misplac|out of place|wrong place|layout",
+  "pictures": [
+   {
+    "file": "picture-07-1.jpg",
+    "time": 0
+   },
+   {
+    "file": "picture-07-6.jpg",
+    "time": 15
+   },
+   {
+    "file": "picture-07-8.jpg",
+    "time": 21
+   }
+  ]
  },
  {
   "id": "practice-8",
@@ -149,7 +246,22 @@
    21
   ],
   "from": 6,
-  "to": 21
+  "to": 21,
+  "say": "\\bnan\\b",
+  "pictures": [
+   {
+    "file": "picture-08-1.jpg",
+    "time": 0
+   },
+   {
+    "file": "picture-08-3.jpg",
+    "time": 6
+   },
+   {
+    "file": "picture-08-8.jpg",
+    "time": 21
+   }
+  ]
  },
  {
   "id": "practice-9",
@@ -168,7 +280,22 @@
    21
   ],
   "from": 0,
-  "to": 21
+  "to": 21,
+  "say": "",
+  "pictures": [
+   {
+    "file": "picture-09-1.jpg",
+    "time": 0
+   },
+   {
+    "file": "picture-09-5.jpg",
+    "time": 12
+   },
+   {
+    "file": "picture-09-8.jpg",
+    "time": 21
+   }
+  ]
  },
  {
   "id": "practice-10",
@@ -187,6 +314,21 @@
    21
   ],
   "from": 0,
-  "to": 21
+  "to": 21,
+  "say": "",
+  "pictures": [
+   {
+    "file": "picture-10-1.jpg",
+    "time": 0
+   },
+   {
+    "file": "picture-10-5.jpg",
+    "time": 12
+   },
+   {
+    "file": "picture-10-8.jpg",
+    "time": 21
+   }
+  ]
  }
 ]
