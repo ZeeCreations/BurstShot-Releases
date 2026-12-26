@@ -15,5 +15,5 @@ app.whenReady().then(async () => {
     spawn(path.join(process.env.LOCALAPPDATA, 'Programs', NAME, `${NAME}.exe`), [], { detached: true, stdio: 'ignore' }).unref(); await sleep(25000);
     const l = docks(); console.log(`DOCK ${side} ${JSON.stringify({ l, screen: screen.getPrimaryDisplay().size, scale: screen.getPrimaryDisplay().scaleFactor })}`); const d = l.find((x) => x.place && x.place.width > 12 && x.place.height > 12); if (!d) { console.log(`FAIL ${side}: nothing of the dock can be seen`); continue; } const r = await take(d.place); console.log(`TAKEN ${side} ${r.w} x ${r.h}`); print(`bar-${side}`, r.bar); print(`all-${side}`, r.all);
   }
-  app.exit(0);
+  try { execFileSync('taskkill', ['/im', `${NAME}.exe`, '/f'], { stdio: 'ignore' }); } catch { /* gone already */ } app.exit(0); // an open dock would keep the step waiting
 }).catch((e) => { console.error(e); app.exit(1); });
