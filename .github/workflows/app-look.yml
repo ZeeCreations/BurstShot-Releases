@@ -1,0 +1,60 @@
+# Does BurstShot's Learning see something useful in a real program? Takes pictures of the published Software Manager on a
+# blank GitHub Windows machine and gives them to the real local model, with BurstShot's own two questions.
+name: Look at a real program
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['app-look/**', '.github/workflows/app-look.yml']
+permissions:
+  contents: read
+jobs:
+  screens:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: The published program
+        shell: bash
+        run: |
+          gh release download -R ZeeCreations/Software-Manager-Releases -p '*-setup.exe' -D download; ls -la download
+          7z x -y -oouter download/*-setup.exe > /dev/null; 7z x -y -oprogram 'outer/$PLUGINSDIR/app-64.7z' > /dev/null || mv outer program; ls program | head -30
+          npm install --no-save --prefix app-look playwright-core@1.56.0
+      - name: One picture of each screen
+        shell: bash
+        run: node app-look/screens.js "$PWD/program/Software Manager.exe" "$PWD/seen" apps updates problems runners machine programs burstshot learning tasks health setup
+      - uses: actions/upload-artifact@v4
+        with: { name: seen, path: seen, retention-days: 7 }
+  look:
+    needs: screens
+    strategy:
+      fail-fast: false
+      matrix: { part: [1, 2, 3, 4, 5, 6] }
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env: { GH_TOKEN: '${{ github.token }}', MODEL: 'qwen3.5:9b' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/download-artifact@v4
+        with: { name: seen, path: model-check/seen }
+      - name: Unpack the published BurstShot
+        run: |
+          gh release download -R "$GITHUB_REPOSITORY" -p '*-win-x64.exe' -p 'SHA256SUMS-win.txt' -D download
+          (cd download && sha256sum -c --ignore-missing SHA256SUMS-win.txt)
+          7z x -y -oouter download/*.exe > /dev/null; if [ -f 'outer/$PLUGINSDIR/app-64.7z' ]; then 7z x -y -oprogram 'outer/$PLUGINSDIR/app-64.7z' > /dev/null; else mv outer program; fi
+      - name: Ollama and the model
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          up() { for i in $(seq 60); do curl -fs http://127.0.0.1:11434/api/tags > /dev/null && return 0; sleep 1; done; return 1; }
+          up || { sudo systemctl restart ollama; up; }
+          ollama pull "$MODEL" 2>&1 | tail -1
+      - name: Two questions for each picture
+        env: { SET: seen, THINK: 'off', PART: '${{ matrix.part }}' }
+        run: node model-check/pictures.js program/resources/app "$MODEL" "$PART" 6
