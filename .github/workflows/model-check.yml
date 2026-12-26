@@ -1,0 +1,41 @@
+# Which real AI model is good enough for BurstShot's Learning? Each gets the program's own test (ten sample sheets with known
+# faults) on GitHub's free Linux machines. The samples are drawings that ship with the program; nobody's screen is used.
+name: Model check
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['model-check/**', '.github/workflows/model-check.yml']
+permissions:
+  contents: read
+jobs:
+  exam:
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ['qwen2.5vl:3b', 'qwen2.5vl:7b', 'qwen3-vl:4b-instruct', 'qwen3-vl:8b-instruct', 'gemma3:4b', 'qwen3.5:4b', 'qwen3.5:9b']
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env: { GH_TOKEN: '${{ github.token }}', MODEL: '${{ matrix.model }}' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Unpack the published program
+        run: |
+          gh release download -R "$GITHUB_REPOSITORY" -p '*-win-x64.exe' -p 'SHA256SUMS-win.txt' -D download
+          (cd download && sha256sum -c --ignore-missing SHA256SUMS-win.txt)
+          7z x -y -oouter download/*.exe > /dev/null; if [ -f 'outer/$PLUGINSDIR/app-64.7z' ]; then 7z x -y -oprogram 'outer/$PLUGINSDIR/app-64.7z' > /dev/null; else mv outer program; fi
+          test -f program/resources/app/src/core/learning/floor.js && cat program/resources/app/VERSION
+      - name: Ollama and the model
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama --version; for i in $(seq 30); do curl -fs http://127.0.0.1:11434/api/tags > /dev/null && break; sleep 1; done
+          ollama pull "$MODEL" 2>&1 | tail -1; ollama list; ollama show "$MODEL"
+      - name: The test, as the published program does it
+        run: node model-check/exam.js program/resources/app "$MODEL"
+      - name: The test, with room for the pictures and no thinking aloud
+        if: always()
+        env: { NUM_CTX: '16384', THINK: 'off' }
+        run: node model-check/exam.js program/resources/app "$MODEL"
