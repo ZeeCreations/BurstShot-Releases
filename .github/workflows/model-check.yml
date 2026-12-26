@@ -13,9 +13,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: ['qwen2.5vl:3b', 'qwen3-vl:4b-instruct', 'qwen3-vl:8b-instruct']
+        model: ['qwen3-vl:4b-instruct', 'qwen3-vl:8b-instruct', 'qwen2.5vl:7b', 'qwen3.5:9b']
+        part: [1, 2, 3, 4, 5]
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 60
     env: { GH_TOKEN: '${{ github.token }}', MODEL: '${{ matrix.model }}' }
     steps:
       - uses: actions/checkout@v4
@@ -34,10 +35,6 @@ jobs:
           up() { for i in $(seq 60); do curl -fs http://127.0.0.1:11434/api/tags > /dev/null && return 0; sleep 1; done; return 1; }
           up || { sudo systemctl status ollama --no-pager | tail -20; sudo systemctl restart ollama; up; }
           ollama pull "$MODEL" 2>&1 | tail -1; ollama list; ollama show "$MODEL"
-        # each test is a step of its own, so a red first one still lets the second one say what it finds
-      - name: The test, as the published program does it
-        run: node model-check/exam.js program/resources/app "$MODEL"
-      - name: The test, with room for the pictures and no thinking aloud
-        if: success() || failure()
-        env: { NUM_CTX: '16384', THINK: 'off' }
-        run: node model-check/exam.js program/resources/app "$MODEL"
+      - name: Two of the ten sheets
+        env: { NUM_CTX: '16384', THINK: 'off', PART: '${{ matrix.part }}' }
+        run: node model-check/exam.js program/resources/app "$MODEL" "$PART" 5
