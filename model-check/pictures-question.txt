@@ -7,14 +7,14 @@ Step 1, the words. Copy the words you see in the window, from top to bottom, exa
 Step 2, the check. Look at the picture again for one kind of fault after the other. For each kind, write "no", or what it is and where:
 - error: an error message
 - cut: a button, label or line of which the end or a part is missing, so that it stops in the middle of a word
-- covered: words or things that lie on top of other words or things, so that they can't be read or used. A window that somebody opened on purpose is no fault
+- covered: words or things that lie on top of other words or things, so that they can't be read or used. A dialog, a menu or a small window with its own buttons always lies on top of the rest: that is how it should be, so the answer for it is "no"
 - spelling: a word that is written wrong. Go through the words of step 1 letter by letter
-- senseless: characters or values that make no sense to a reader
+- senseless: characters or values that make no sense to a reader, such as broken letters, or what a program shows by mistake: NaN, undefined, null, [object Object], names in curly brackets
 - pale: words that can hardly be told from what is behind them
-- picture: a picture that is missing or broken
+- picture: a picture that is missing or broken. Then there is often a plain box with a small symbol or a few words in the place of the picture
 - empty: a box, chart or list that holds nothing although it should
 - place: something that lies out of its place or line
-- waiting: a sign of loading
+- waiting: a sign of loading, such as a turning circle or "Loading", when "stood" in the data is more than 5. "stood" is how many seconds the window has looked like this. Before that, loading is normal
 
 Step 3, the findings. Report each thing from step 2 that is not "no", once. If every answer is "no", the list of findings is empty; most pictures have no fault. Never report something that the picture doesn't show, and never report how the program could look nicer.
 

@@ -15,10 +15,7 @@ jobs:
       matrix:
         try:
           - { model: 'qwen3.5:9b', think: 'off', pair: 'off' }
-          - { model: 'qwen3.5:9b', think: 'off', pair: 'on' }
-          - { model: 'gemma4:e4b', think: 'off', pair: 'off' }
-          - { model: 'ministral-3:8b', think: '', pair: 'off' }
-          - { model: 'qwen3-vl:8b-instruct', think: '', pair: 'off' }
+          - { model: 'qwen3.5:4b', think: 'off', pair: 'off' }
         part: [1, 2, 3, 4, 5]
     runs-on: ubuntu-latest
     timeout-minutes: 180

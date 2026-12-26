@@ -21,15 +21,21 @@
   "pictures": [
    {
     "file": "picture-01-1.jpg",
-    "time": 0
+    "time": 0,
+    "stood": 0,
+    "bad": false
    },
    {
     "file": "picture-01-3.jpg",
-    "time": 6
+    "time": 6,
+    "stood": 2,
+    "bad": true
    },
    {
     "file": "picture-01-8.jpg",
-    "time": 21
+    "time": 21,
+    "stood": 1,
+    "bad": true
    }
   ]
  },
@@ -55,11 +61,15 @@
   "pictures": [
    {
     "file": "picture-02-1.jpg",
-    "time": 0
+    "time": 0,
+    "stood": 0,
+    "bad": true
    },
    {
     "file": "picture-02-8.jpg",
-    "time": 21
+    "time": 21,
+    "stood": 1,
+    "bad": true
    }
   ]
  },
@@ -85,15 +95,21 @@
   "pictures": [
    {
     "file": "picture-03-1.jpg",
-    "time": 0
+    "time": 0,
+    "stood": 0,
+    "bad": false
    },
    {
     "file": "picture-03-4.jpg",
-    "time": 9
+    "time": 9,
+    "stood": 0,
+    "bad": true
    },
    {
     "file": "picture-03-8.jpg",
-    "time": 21
+    "time": 21,
+    "stood": 1,
+    "bad": true
    }
   ]
  },
@@ -119,15 +135,21 @@
   "pictures": [
    {
     "file": "picture-04-1.jpg",
-    "time": 0
+    "time": 0,
+    "stood": 0,
+    "bad": false
    },
    {
     "file": "picture-04-5.jpg",
-    "time": 12
+    "time": 12,
+    "stood": 1,
+    "bad": true
    },
    {
     "file": "picture-04-8.jpg",
-    "time": 21
+    "time": 21,
+    "stood": 1,
+    "bad": true
    }
   ]
  },
@@ -153,11 +175,15 @@
   "pictures": [
    {
     "file": "picture-05-1.jpg",
-    "time": 0
+    "time": 0,
+    "stood": 0,
+    "bad": true
    },
    {
     "file": "picture-05-8.jpg",
-    "time": 21
+    "time": 21,
+    "stood": 1,
+    "bad": true
    }
   ]
  },
@@ -183,15 +209,21 @@
   "pictures": [
    {
     "file": "picture-06-1.jpg",
-    "time": 0
+    "time": 0,
+    "stood": 0,
+    "bad": false
    },
    {
     "file": "picture-06-4.jpg",
-    "time": 9
+    "time": 9,
+    "stood": 0,
+    "bad": true
    },
    {
     "file": "picture-06-8.jpg",
-    "time": 21
+    "time": 21,
+    "stood": 1,
+    "bad": true
    }
   ]
  },
@@ -217,15 +249,21 @@
   "pictures": [
    {
     "file": "picture-07-1.jpg",
-    "time": 0
+    "time": 0,
+    "stood": 0,
+    "bad": false
    },
    {
     "file": "picture-07-6.jpg",
-    "time": 15
+    "time": 15,
+    "stood": 2,
+    "bad": true
    },
    {
     "file": "picture-07-8.jpg",
-    "time": 21
+    "time": 21,
+    "stood": 1,
+    "bad": true
    }
   ]
  },
@@ -251,15 +289,21 @@
   "pictures": [
    {
     "file": "picture-08-1.jpg",
-    "time": 0
+    "time": 0,
+    "stood": 0,
+    "bad": false
    },
    {
     "file": "picture-08-3.jpg",
-    "time": 6
+    "time": 6,
+    "stood": 2,
+    "bad": true
    },
    {
     "file": "picture-08-8.jpg",
-    "time": 21
+    "time": 21,
+    "stood": 1,
+    "bad": true
    }
   ]
  },
@@ -285,15 +329,21 @@
   "pictures": [
    {
     "file": "picture-09-1.jpg",
-    "time": 0
+    "time": 0,
+    "stood": 0,
+    "bad": false
    },
    {
     "file": "picture-09-5.jpg",
-    "time": 12
+    "time": 12,
+    "stood": 1,
+    "bad": false
    },
    {
     "file": "picture-09-8.jpg",
-    "time": 21
+    "time": 21,
+    "stood": 1,
+    "bad": false
    }
   ]
  },
@@ -319,15 +369,21 @@
   "pictures": [
    {
     "file": "picture-10-1.jpg",
-    "time": 0
+    "time": 0,
+    "stood": 0,
+    "bad": false
    },
    {
     "file": "picture-10-5.jpg",
-    "time": 12
+    "time": 12,
+    "stood": 1,
+    "bad": false
    },
    {
     "file": "picture-10-8.jpg",
-    "time": 21
+    "time": 21,
+    "stood": 1,
+    "bad": false
    }
   ]
  }
