@@ -1,0 +1,192 @@
+[
+ {
+  "id": "practice-1",
+  "file": "sheet-01.jpg",
+  "what": "an error message",
+  "where": "B3",
+  "seconds": 24,
+  "times": [
+   0,
+   3,
+   6,
+   9,
+   12,
+   15,
+   18,
+   21
+  ],
+  "from": 6,
+  "to": 21
+ },
+ {
+  "id": "practice-2",
+  "file": "sheet-02.jpg",
+  "what": "a button whose words are cut off",
+  "where": "A3",
+  "seconds": 24,
+  "times": [
+   0,
+   3,
+   6,
+   9,
+   12,
+   15,
+   18,
+   21
+  ],
+  "from": 0,
+  "to": 21
+ },
+ {
+  "id": "practice-3",
+  "file": "sheet-03.jpg",
+  "what": "text on top of other text",
+  "where": "A1",
+  "seconds": 24,
+  "times": [
+   0,
+   3,
+   6,
+   9,
+   12,
+   15,
+   18,
+   21
+  ],
+  "from": 9,
+  "to": 21
+ },
+ {
+  "id": "practice-4",
+  "file": "sheet-04.jpg",
+  "what": "a cover picture that is missing",
+  "where": "D1",
+  "seconds": 24,
+  "times": [
+   0,
+   3,
+   6,
+   9,
+   12,
+   15,
+   18,
+   21
+  ],
+  "from": 12,
+  "to": 21
+ },
+ {
+  "id": "practice-5",
+  "file": "sheet-05.jpg",
+  "what": "a misspelled heading",
+  "where": "A1",
+  "seconds": 24,
+  "times": [
+   0,
+   3,
+   6,
+   9,
+   12,
+   15,
+   18,
+   21
+  ],
+  "from": 0,
+  "to": 21
+ },
+ {
+  "id": "practice-6",
+  "file": "sheet-06.jpg",
+  "what": "an empty chart",
+  "where": "B2",
+  "seconds": 24,
+  "times": [
+   0,
+   3,
+   6,
+   9,
+   12,
+   15,
+   18,
+   21
+  ],
+  "from": 9,
+  "to": 21
+ },
+ {
+  "id": "practice-7",
+  "file": "sheet-07.jpg",
+  "what": "the side panel on top of the list",
+  "where": "B2",
+  "seconds": 24,
+  "times": [
+   0,
+   3,
+   6,
+   9,
+   12,
+   15,
+   18,
+   21
+  ],
+  "from": 15,
+  "to": 21
+ },
+ {
+  "id": "practice-8",
+  "file": "sheet-08.jpg",
+  "what": "ratings that say NaN",
+  "where": "C2",
+  "seconds": 24,
+  "times": [
+   0,
+   3,
+   6,
+   9,
+   12,
+   15,
+   18,
+   21
+  ],
+  "from": 6,
+  "to": 21
+ },
+ {
+  "id": "practice-9",
+  "file": "sheet-09.jpg",
+  "what": "nothing is wrong",
+  "where": "",
+  "seconds": 24,
+  "times": [
+   0,
+   3,
+   6,
+   9,
+   12,
+   15,
+   18,
+   21
+  ],
+  "from": 0,
+  "to": 21
+ },
+ {
+  "id": "practice-10",
+  "file": "sheet-10.jpg",
+  "what": "nothing is wrong",
+  "where": "",
+  "seconds": 24,
+  "times": [
+   0,
+   3,
+   6,
+   9,
+   12,
+   15,
+   18,
+   21
+  ],
+  "from": 0,
+  "to": 21
+ }
+]
