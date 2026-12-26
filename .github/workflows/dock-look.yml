@@ -31,10 +31,8 @@ jobs:
           foreach ($f in (Get-Item bs\*.exe, cc\*.exe)) { $p = Start-Process $f -ArgumentList '/S' -PassThru; if (!$p.WaitForExit(240000)) { "$($f.Name) still runs" }; "$($f.Name) exit $($p.ExitCode)" }
           Get-ChildItem "$env:LOCALAPPDATA\Programs" | Select-Object -ExpandProperty Name
           npm install --no-save --prefix app-look playwright-core@1.63.0
-      - name: Why the dock's window can't be recorded
+      - name: The dock's place on a picture of the screen
         shell: pwsh
         run: |
           npm install --no-save --prefix app-look electron@45.8.2 koffi@2; node app-look/node_modules/electron/install.js
-          & app-look\node_modules\electron\dist\electron.exe app-look/dock/why.js | Out-Host
-          Get-Process 'Command Center Dock' -ErrorAction SilentlyContinue | Stop-Process -Force  # started by the line above
-          & app-look\node_modules\electron\dist\electron.exe app-look/dock/why.js older | Out-Host; exit $LASTEXITCODE
+          & app-look\node_modules\electron\dist\electron.exe app-look/dock/place.js | Out-Host; exit $LASTEXITCODE
