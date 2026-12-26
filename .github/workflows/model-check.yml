@@ -14,8 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         try:
-          - { model: 'qwen3.5:9b', think: 'off', pair: 'off' }
-          - { model: 'qwen3.5:4b', think: 'off', pair: 'off' }
+          - { model: 'qwen3.5:9b', think: 'off' }
+          - { model: 'qwen3.5:4b', think: 'off' }
         part: [1, 2, 3, 4, 5]
     runs-on: ubuntu-latest
     timeout-minutes: 180
@@ -38,5 +38,5 @@ jobs:
           up || { sudo systemctl status ollama --no-pager | tail -20; sudo systemctl restart ollama; up; }
           ollama pull "$MODEL" 2>&1 | tail -1; ollama list; ollama show "$MODEL"
       - name: Two of the ten practice cases, three pictures each
-        env: { THINK: '${{ matrix.try.think }}', PAIR: '${{ matrix.try.pair }}', PART: '${{ matrix.part }}' }
+        env: { THINK: '${{ matrix.try.think }}', PART: '${{ matrix.part }}' }
         run: node model-check/pictures.js program/resources/app "$MODEL" "$PART" 5
