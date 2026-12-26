@@ -23,7 +23,7 @@ jobs:
         run: |
           gh release download -R ZeeCreations/Software-Manager-Releases -p '*-setup.exe' -D download; ls -la download
           7z x -y -oouter download/*-setup.exe > /dev/null; 7z x -y -oprogram 'outer/$PLUGINSDIR/app-64.7z' > /dev/null || mv outer program; ls program | head -30
-          npm install --no-save --prefix app-look playwright-core@1.56.0
+          npm install --no-save --prefix app-look playwright-core@1.63.0
       - name: One picture of each screen
         shell: bash
         run: node app-look/screens.js "$PWD/program/Software Manager.exe" "$PWD/seen" apps updates problems runners machine programs burstshot learning tasks health setup
