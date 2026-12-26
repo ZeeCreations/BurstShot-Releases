@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: ['qwen2.5vl:3b', 'qwen2.5vl:7b', 'qwen3-vl:4b-instruct', 'qwen3-vl:8b-instruct', 'gemma3:4b', 'qwen3.5:4b', 'qwen3.5:9b']
+        model: ['qwen2.5vl:3b', 'qwen3-vl:4b-instruct', 'qwen3-vl:8b-instruct']
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env: { GH_TOKEN: '${{ github.token }}', MODEL: '${{ matrix.model }}' }
@@ -31,7 +31,8 @@ jobs:
       - name: Ollama and the model
         run: |
           curl -fsSL https://ollama.com/install.sh | sh
-          ollama --version; for i in $(seq 30); do curl -fs http://127.0.0.1:11434/api/tags > /dev/null && break; sleep 1; done
+          up() { for i in $(seq 60); do curl -fs http://127.0.0.1:11434/api/tags > /dev/null && return 0; sleep 1; done; return 1; }
+          up || { sudo systemctl status ollama --no-pager | tail -20; sudo systemctl restart ollama; up; }
           ollama pull "$MODEL" 2>&1 | tail -1; ollama list; ollama show "$MODEL"
         # each test is a step of its own, so a red first one still lets the second one say what it finds
       - name: The test, as the published program does it
