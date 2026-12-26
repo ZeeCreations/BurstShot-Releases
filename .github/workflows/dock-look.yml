@@ -1,0 +1,36 @@
+# Does the published BurstShot see Command Center and Command Center Dock as two apps, and what do its pictures of the
+# dock show? On a blank GitHub Windows machine, with the published installers only.
+name: Look at the dock
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['app-look/dock/**', '.github/workflows/dock-look.yml']
+permissions:
+  contents: read
+jobs:
+  dock:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Install the published programs
+        shell: pwsh
+        run: |
+          gh release download -R $env:GITHUB_REPOSITORY -p '*-win-x64.exe' -D bs; if ($LASTEXITCODE -ne 0) { exit 1 }
+          $r = gh api 'repos/arpeggi5150/Command-Center-Releases/releases?per_page=10' | ConvertFrom-Json
+          foreach ($want in 'CommandCenterDock-.*-setup\.exe$', 'CommandCenter-.*-setup\.exe$|Command.Center-.*-setup\.exe$') {
+            $a = $r | ForEach-Object { $_.assets } | Where-Object { $_.name -match $want } | Select-Object -First 1
+            if (!$a) { "none for $want"; ($r | Select-Object -First 2).assets.name | Select-Object -First 40; exit 1 }
+            "$($a.name)"; New-Item -ItemType Directory -Force cc | Out-Null; Invoke-WebRequest $a.browser_download_url -OutFile "cc\$($a.name)"
+          }
+          foreach ($f in (Get-Item bs\*.exe, cc\*.exe)) { $p = Start-Process $f -ArgumentList '/S' -PassThru; if (!$p.WaitForExit(240000)) { "$($f.Name) still runs" }; "$($f.Name) exit $($p.ExitCode)" }
+          Get-ChildItem "$env:LOCALAPPDATA\Programs" | Select-Object -ExpandProperty Name
+          npm install --no-save --prefix app-look playwright-core@1.63.0
+      - name: Look
+        shell: pwsh
+        run: node app-look/dock/look.js "$env:LOCALAPPDATA\Programs\BurstShot\BurstShot.exe"
