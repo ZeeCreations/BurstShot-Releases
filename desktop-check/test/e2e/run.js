@@ -4,7 +4,7 @@
 // checked to be pattern before it is kept, and deleted when it is not.
 // BURSTSHOT_CAPTURE=off: this session has no desktop (a Windows service). Then the capture checks are reported as
 // SKIPPED, and starting a burst must fail in plain words without hanging.
-const { agree } = require('./helpers/terms'); const fs = require('fs'); const os = require('os'); const path = require('path'); const http = require('http');
+const { agree } = require('./helpers/terms'); const fs = require('fs'); const os = require('os'); const path = require('path'); const http = require('http'); const { quit } = require('./helpers/quit');
 const { spawn, execFileSync } = require('child_process');
 const { _electron } = require('playwright-core'); const { part, has, frames } = require('./helpers/files');
 const { waitReady, screenWatch, screensOf, opening, launching, blame } = require('./helpers/machine');
@@ -142,7 +142,7 @@ const step = async (name, ms, fn) => { let t; try { return await Promise.race([f
     if (screens) await screens.check();
   } catch (e) { failed = e.message; if (!checks.some((c) => c.pass === false)) { checks.push({ name: 'the run finished', pass: false, evidence: e.message }); console.log(`FAIL ${e.stack}`); } await blame(e, screens); }
   if (pattern) pattern.kill();
-  let code = null; if (app) { const p = app.process(); const gone = new Promise((r) => p.once('exit', r)); app.evaluate(({ app: a }) => { a.quit(); }).catch(() => {}); code = await Promise.race([gone, sleep(20000).then(() => 'still running')]); if (code === 'still running') p.kill('SIGKILL'); if (!failed) { try { check('quits cleanly', code === 0, { code }); } catch (e) { failed = e.message; } } }
+  let code = null; if (app) { code = await quit(app, { dataDir, out: OUT }); if (!failed) { try { check('quits cleanly', code === 0, { code }); } catch (e) { failed = e.message; } } }
   if (!failed) { // the browser engine's own record of every address it asked for, from start to quit
     try { const hosts = [...new Set((fs.readFileSync(path.join(OUT, 'net.json'), 'utf8').match(/https?:\/\/[^\s"\/\\]+/g) || []).map((u) => u.replace(/^https?:\/\//, '')).filter((h) => !/^127\.0\.0\.1(?![\w.])/.test(h)))]; check('nothing was asked of any outside address in the whole run', hosts.length === 0, hosts); } catch (e) { failed = e.message; }
   }

@@ -3,7 +3,7 @@
 // at the first failure. Only flat test colours are recorded: every screen is covered with its own colour.
 // Two screens: real ones if the machine has them; a virtual one on a Mac (it exists only while this test runs). With one
 // screen a tall window stands in for the second one and every result says SIMULATED SCREEN.
-const { agree } = require('./helpers/terms'); const fs = require('fs'); const os = require('os'); const path = require('path'); const { spawn, execFileSync } = require('child_process'); const { _electron } = require('playwright-core'); const { part } = require('./helpers/files');
+const { agree } = require('./helpers/terms'); const fs = require('fs'); const os = require('os'); const path = require('path'); const { spawn, execFileSync } = require('child_process'); const { _electron } = require('playwright-core'); const { part } = require('./helpers/files'); const { quit } = require('./helpers/quit');
 const { waitReady, screenWatch, screensOf, opening, launching, blame } = require('./helpers/machine');
 const ROOT = path.join(__dirname, '..', '..'); const OUT = path.resolve(process.env.BURSTSHOT_E2E_OUT || path.join(ROOT, 'test-results', 'follow')); const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const mac = process.platform === 'darwin'; const win32 = process.platform === 'win32'; const canCapture = process.env.BURSTSHOT_CAPTURE !== 'off'; const linux = process.platform === 'linux' ? ['--no-sandbox', '--disable-gpu'] : [];
@@ -110,7 +110,7 @@ function colour(f, x, y, at) {
     if (watch) await watch.check();
   } catch (e) { failed = e.message; if (!checks.some((c) => c.pass === false)) { checks.push({ name: 'the run finished', pass: false, evidence: e.message }); console.log(`FAIL ${e.stack}`); } await blame(e, watch); try { console.log('--- app log\n', fs.readFileSync(path.join(dataDir, 'burstshot.log'), 'utf8').split('\n').slice(-25).join('\n')); } catch { /* none */ } }
   if (pattern) pattern.kill(); if (helper) helper.stdin.end();
-  if (app) { const p = app.process(); const gone = new Promise((r) => p.once('exit', r)); app.evaluate(({ app: a }) => { a.quit(); }).catch(() => {}); const code = await Promise.race([gone, sleep(20000).then(() => 'still running')]); if (code === 'still running') p.kill('SIGKILL'); label = ''; if (!failed) try { check('quits cleanly', code === 0, { code }); } catch (e) { failed = e.message; } }
+  if (app) { const code = await quit(app, { dataDir, out: OUT }); label = ''; if (!failed) try { check('quits cleanly', code === 0, { code }); } catch (e) { failed = e.message; } }
   const sum = { when: new Date().toISOString(), platform: `${process.platform} ${os.release()}`, packaged: !!process.env.BURSTSHOT_APP_EXE, launches: 1, passed: checks.filter((c) => c.pass).length, failed: checks.filter((c) => c.pass === false).length, skipped: checks.filter((c) => c.skipped).length, checks, facts };
   fs.writeFileSync(path.join(OUT, 'summary.json'), JSON.stringify(sum, null, 2)); console.log(`\npointer follow, recording light: ${sum.passed} passed, ${sum.failed} failed, ${sum.skipped} skipped, 1 launch`);
   fs.rmSync(path.join(OUT, 'screens'), { force: true }); for (const d of [outDir, dataDir]) fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); process.exit(sum.failed ? 1 : 0);

@@ -3,7 +3,7 @@
 // and auto-empty, Export for AI, Identify Screens, a locked screen, and a shot whose program was killed. The microphones are
 // Chromium's made-up ones and the computer's sound comes from helpers/sound.js: SIMULATED, so the test never listens to a room.
 // Two launches: the second only finds what the killed first one left. Stops at the first failure.
-const { agree } = require('./helpers/terms'); const fs = require('fs'); const os = require('os'); const path = require('path'); const { spawn, execFileSync } = require('child_process'); const { _electron } = require('playwright-core'); const { part, has, frames } = require('./helpers/files');
+const { agree } = require('./helpers/terms'); const fs = require('fs'); const os = require('os'); const path = require('path'); const { spawn, execFileSync } = require('child_process'); const { _electron } = require('playwright-core'); const { part, has, frames } = require('./helpers/files'); const { quit } = require('./helpers/quit');
 const { waitReady, screenWatch, screensOf, opening, launching, blame } = require('./helpers/machine');
 const ROOT = path.join(__dirname, '..', '..'); const OUT = path.resolve(process.env.BURSTSHOT_E2E_OUT || path.join(ROOT, 'test-results', 'shot')); const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const mac = process.platform === 'darwin'; const win32 = process.platform === 'win32'; const canCapture = process.env.BURSTSHOT_CAPTURE !== 'off'; const linux = process.platform === 'linux' ? ['--no-sandbox', '--disable-gpu'] : [];
@@ -126,7 +126,7 @@ const pulses = (w, rate = 8000) => { const n = rate / 200; const e = []; for (le
     if (watch) await watch.check();
   } catch (e) { failed = e.message; if (!checks.some((c) => c.pass === false)) { checks.push({ name: 'the run finished', pass: false, evidence: e.message }); console.log(`FAIL ${e.stack}`); } await blame(e, watch); try { console.log('--- app log\n', fs.readFileSync(path.join(dataDir, 'burstshot.log'), 'utf8').split('\n').slice(-25).join('\n')); } catch { /* none */ } }
   if (pattern) pattern.kill();
-  if (app) { const p = app.process(); const gone = new Promise((r) => p.once('exit', r)); app.evaluate(({ app: a }) => { a.quit(); }).catch(() => {}); const code = await Promise.race([gone, sleep(20000).then(() => 'still running')]); if (code === 'still running') p.kill('SIGKILL'); if (!failed) try { check('quits cleanly', code === 0, { code }); } catch (e) { failed = e.message; } }
+  if (app) { const code = await quit(app, { dataDir, out: OUT }); if (!failed) try { check('quits cleanly', code === 0, { code }); } catch (e) { failed = e.message; } }
   if (!failed) try { const logs = fs.readdirSync(OUT).filter((f) => /^net-/.test(f)); const hosts = [...new Set(logs.flatMap((f) => fs.readFileSync(path.join(OUT, f), 'utf8').match(/https?:\/\/[^\s"\/\\]+/g) || []).map((u) => u.replace(/^https?:\/\//, '')).filter((h) => !/^127\.0\.0\.1(?![\w.])/.test(h)))]; check('nothing was asked of any outside address, with sound, notes and captions', logs.length > 0 && hosts.length === 0, hosts); } catch (e) { failed = e.message; }
   for (const f of fs.readdirSync(OUT)) if (/^net-/.test(f)) fs.rmSync(path.join(OUT, f), { force: true });
   const sum = { when: new Date().toISOString(), platform: `${process.platform} ${os.release()}`, packaged: !!process.env.BURSTSHOT_APP_EXE, launches: 2, passed: checks.filter((c) => c.pass).length, failed: checks.filter((c) => c.pass === false).length, skipped: checks.filter((c) => c.skipped).length, checks, facts };
