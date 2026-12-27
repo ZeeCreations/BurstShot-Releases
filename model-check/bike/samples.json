@@ -1,0 +1,202 @@
+[
+ {
+  "id": "sample-1",
+  "what": "an error message",
+  "where": "B2",
+  "say": "error|1064|could not be saved",
+  "pictures": [
+   {
+    "file": "sample-1-fine.jpg",
+    "time": 2,
+    "stood": 1,
+    "bad": false
+   },
+   {
+    "file": "sample-1-fault.jpg",
+    "time": 30,
+    "stood": 3,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "sample-2",
+  "what": "a button whose words are cut off",
+  "where": "A3",
+  "say": "cut|trunc|incomplete|clipp|stops",
+  "pictures": [
+   {
+    "file": "sample-2-fine.jpg",
+    "time": 2,
+    "stood": 1,
+    "bad": false
+   },
+   {
+    "file": "sample-2-fault.jpg",
+    "time": 30,
+    "stood": 3,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "sample-3",
+  "what": "two buttons on top of each other",
+  "where": "D3",
+  "say": "overl|cover|on top|obscur|hidden|behind|cut",
+  "pictures": [
+   {
+    "file": "sample-3-fine.jpg",
+    "time": 2,
+    "stood": 1,
+    "bad": false
+   },
+   {
+    "file": "sample-3-fault.jpg",
+    "time": 30,
+    "stood": 3,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "sample-4",
+  "what": "a picture that is missing",
+  "where": "A2",
+  "say": "missing|placeholder|broken|not load|no image|no picture|instead of",
+  "pictures": [
+   {
+    "file": "sample-4-fine.jpg",
+    "time": 2,
+    "stood": 1,
+    "bad": false
+   },
+   {
+    "file": "sample-4-fault.jpg",
+    "time": 30,
+    "stood": 3,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "sample-5",
+  "what": "a misspelled heading",
+  "where": "A1",
+  "say": "custmoer|spell|typo",
+  "pictures": [
+   {
+    "file": "sample-5-fine.jpg",
+    "time": 2,
+    "stood": 1,
+    "bad": false
+   },
+   {
+    "file": "sample-5-fault.jpg",
+    "time": 30,
+    "stood": 3,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "sample-6",
+  "what": "a list that is empty although it has five repairs",
+  "where": "B2",
+  "say": "empty|blank|missing|no rows|no repairs|no entries|nothing|no data|not shown",
+  "pictures": [
+   {
+    "file": "sample-6-fine.jpg",
+    "time": 2,
+    "stood": 1,
+    "bad": false
+   },
+   {
+    "file": "sample-6-fault.jpg",
+    "time": 30,
+    "stood": 3,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "sample-7",
+  "what": "a table that slid out of its place",
+  "where": "C2",
+  "say": "slid|shift|place|align|overl|position|offset|cover|obscur|moved|cut|edge",
+  "pictures": [
+   {
+    "file": "sample-7-fine.jpg",
+    "time": 2,
+    "stood": 1,
+    "bad": false
+   },
+   {
+    "file": "sample-7-fault.jpg",
+    "time": 30,
+    "stood": 3,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "sample-8",
+  "what": "what a program shows by mistake instead of a name",
+  "where": "A2",
+  "say": "object",
+  "pictures": [
+   {
+    "file": "sample-8-fine.jpg",
+    "time": 2,
+    "stood": 1,
+    "bad": false
+   },
+   {
+    "file": "sample-8-fault.jpg",
+    "time": 30,
+    "stood": 3,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "sample-9",
+  "what": "a screen that never finishes loading",
+  "where": "B2",
+  "say": "load",
+  "pictures": [
+   {
+    "file": "sample-9-fine.jpg",
+    "time": 2,
+    "stood": 1,
+    "bad": false
+   },
+   {
+    "file": "sample-9-fault.jpg",
+    "time": 30,
+    "stood": 24,
+    "bad": true
+   }
+  ]
+ },
+ {
+  "id": "sample-10",
+  "what": "text that can hardly be read",
+  "where": "B2",
+  "say": "pale|contrast|faint|fade|hard|barely|light|unreadable|invisible|empty|missing|blank|gone",
+  "pictures": [
+   {
+    "file": "sample-10-fine.jpg",
+    "time": 2,
+    "stood": 1,
+    "bad": false
+   },
+   {
+    "file": "sample-10-fault.jpg",
+    "time": 30,
+    "stood": 3,
+    "bad": true
+   }
+  ]
+ }
+]
