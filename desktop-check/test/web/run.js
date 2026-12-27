@@ -12,7 +12,8 @@ const check = (name, ok, note) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${name}
   try {
     const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true }); const p = await ctx.newPage(); const outside = []; const errors = []; p.on('request', (r) => { if (!r.url().startsWith(url) && !/^(blob|data):/.test(r.url())) outside.push(r.url()); }); p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     await p.goto(url); await p.waitForFunction(() => document.getElementById('version').textContent); const links = await p.evaluate(() => [document.getElementById('win').href, document.getElementById('mac').href]);
-    check('download buttons point at this version', links.every((l) => l.includes(`/v${version}/`)) && /-win-x64\.exe$/.test(links[0]) && /-mac-arm64\.dmg$/.test(links[1]), links);
+    const live = !!process.env.BURSTSHOT_WEB_URL; // online, the Mac's button may lead to the version before until the Mac's build joins
+    check('download buttons point at this version', links[0].includes(`/v${version}/`) && (live || links[1].includes(`/v${version}/`)) && /-win-x64\.exe$/.test(links[0]) && /-mac-arm64\.dmg$/.test(links[1]), links);
     check('the sample picture loads', await p.evaluate(() => document.getElementById('sample').naturalWidth > 1000)); await p.screenshot({ path: path.join(OUT, 'desktop.png'), fullPage: true });
     if (process.env.BURSTSHOT_HEADED !== '1') console.log('SKIPPED a real capture in the browser :: this machine has no desktop to record; it runs where there is one');
     else {
