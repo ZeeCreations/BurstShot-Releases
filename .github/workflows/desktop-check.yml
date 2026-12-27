@@ -106,6 +106,14 @@ jobs:
         if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.') && !startsWith(env.VERSION, '0.2.') && !startsWith(env.VERSION, '0.3.') && !startsWith(env.VERSION, '0.4.') && env.VERSION != '0.5.0'
         working-directory: desktop-check
         run: node test/e2e/inputs-real.js
+      - name: "Auto-Scan: the capture rate follows what moves"
+        if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.') && !startsWith(env.VERSION, '0.2.') && !startsWith(env.VERSION, '0.3.') && !startsWith(env.VERSION, '0.4.') && !startsWith(env.VERSION, '0.5.')
+        working-directory: desktop-check
+        run: node test/e2e/scan.js
+      - name: "Talk with an AI: a stand-in for Web AI Hub and for a local model"
+        if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.') && !startsWith(env.VERSION, '0.2.') && !startsWith(env.VERSION, '0.3.') && !startsWith(env.VERSION, '0.4.') && !startsWith(env.VERSION, '0.5.')
+        working-directory: desktop-check
+        run: node test/e2e/talk.js
       - name: Web page in Edge, live, with a real capture
         if: env.NONE != '1'
         working-directory: desktop-check
