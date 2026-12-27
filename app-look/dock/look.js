@@ -1,7 +1,7 @@
 'use strict';
 // Does the published BurstShot find Command Center and Command Center Dock by itself, as two apps, and what is on a picture
 // of the dock? A blank test machine: no account, nobody's data. Everything it prints may be public.
-//   node look.js <BurstShot.exe>
+//   node look.js <BurstShot.exe>      0.5.2 is the first one that records the dock
 const fs = require('fs'); const os = require('os'); const path = require('path'); const { spawn } = require('child_process'); const { _electron } = require('playwright-core'); const [exe] = process.argv.slice(2);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const IDS = ['command-center', 'command-center-dock'];
 (async () => {

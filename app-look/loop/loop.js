@@ -3,6 +3,7 @@
 // model, on a blank test machine. Nobody presses anything but the one switch: BurstShot finds the program, takes a learning
 // shot at the first use of a new version, chooses and tests the model by itself, looks at the pictures and writes down what
 // it found. Everything printed here may be public: no account, nobody's data.
+// It takes hours: the model has no graphics card there.
 //   node loop.js <BurstShot.exe> <Software Manager.exe> <minutes>
 const fs = require('fs'); const os = require('os'); const path = require('path'); const { _electron } = require('playwright-core'); const [exe, program, minutes] = process.argv.slice(2);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); let failed = 0; const check = (what, ok, more = '') => { if (!ok) failed++; console.log(`${ok ? 'PASS' : 'FAIL'} ${what}${more === '' ? '' : ` ${JSON.stringify(more).slice(0, 700)}`}`); };
