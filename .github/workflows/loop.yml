@@ -36,4 +36,8 @@ jobs:
           & .\ollama\ollama.exe pull $env:MODEL 2>&1 | Select-Object -Last 1; & .\ollama\ollama.exe list
       - name: The loop
         shell: pwsh
-        run: node app-look/loop/loop.js "$env:LOCALAPPDATA\Programs\BurstShot\BurstShot.exe" "$env:SM" 300
+        run: |
+          $up = { try { Invoke-RestMethod http://127.0.0.1:11434/api/tags -TimeoutSec 5 | Out-Null; $true } catch { $false } }
+          "Ollama from the step before: $(& $up)"
+          if (!(& $up)) { Get-Content "$env:RUNNER_TEMP\ollama.log" -Tail 5 -ErrorAction SilentlyContinue; Start-Process "$PWD\ollama\ollama.exe" -ArgumentList 'serve' -WindowStyle Hidden; foreach ($i in 1..60) { if (& $up) { break }; Start-Sleep 1 }; "started again: $(& $up)" }
+          node app-look/loop/loop.js "$env:LOCALAPPDATA\Programs\BurstShot\BurstShot.exe" "$env:SM" 300
