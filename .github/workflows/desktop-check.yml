@@ -50,7 +50,7 @@ jobs:
         run: |
           $p = Start-Process (Get-Item download/*.exe) -ArgumentList '/S' -PassThru -Wait; $exe = "$env:LOCALAPPDATA\Programs\BurstShot\BurstShot.exe"
           if ($p.ExitCode -ne 0 -or !(Test-Path $exe)) { Write-Host "FAIL install exit $($p.ExitCode)"; exit 1 }
-          $i = (Get-Item $exe).VersionInfo; "PASS installed $exe, FileDescription '$($i.FileDescription)', version $($i.ProductVersion)"
+          $i = (Get-Item $exe).VersionInfo; "PASS installed $exe, FileDescription '$($i.FileDescription)'"
           $os = Get-CimInstance Win32_OperatingSystem; "$($os.Caption) $($os.Version), session $((Get-Process -Id $PID).SessionId)"
           "BURSTSHOT_APP_EXE=$exe" >> $env:GITHUB_ENV
       - name: Real bursts with the installed program (one launch)
