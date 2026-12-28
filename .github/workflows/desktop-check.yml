@@ -99,6 +99,11 @@ jobs:
         if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.') && !startsWith(env.VERSION, '0.2.') && !startsWith(env.VERSION, '0.3.') && !startsWith(env.VERSION, '0.4.') && env.VERSION != '0.5.0'
         working-directory: desktop-check
         run: node test/e2e/terms.js
+      - name: "Reports of bugs: the link from another program, a recording with a note, and the list"
+        if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.') && !startsWith(env.VERSION, '0.2.') && !startsWith(env.VERSION, '0.3.') && !startsWith(env.VERSION, '0.4.') && !startsWith(env.VERSION, '0.5.') && !startsWith(env.VERSION, '0.6.')
+        working-directory: desktop-check
+        env: { BURSTSHOT_TEST_LINKS: '1' }
+        run: node test/e2e/bug.js
       - name: "Keys, mouse and controller in a shot: the screens and files, with simulated inputs"
         if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.') && !startsWith(env.VERSION, '0.2.') && !startsWith(env.VERSION, '0.3.') && !startsWith(env.VERSION, '0.4.') && env.VERSION != '0.5.0'
         working-directory: desktop-check
