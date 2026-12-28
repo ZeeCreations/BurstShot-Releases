@@ -19,7 +19,7 @@ defaults:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       GH_TOKEN: ${{ github.token }}
@@ -32,6 +32,7 @@ jobs:
         run: |
           $tag = if ($env:TAG) { $env:TAG } else { (gh release list -R $env:GITHUB_REPOSITORY --limit 1 --json tagName -q '.[0].tagName') }
           if (!$tag) { 'No release is public yet: nothing to check.'; "NONE=1" >> $env:GITHUB_ENV; exit 0 }
+          for ($i = 0; $i -lt 40 -and $tag -and !((gh release view $tag -R $env:GITHUB_REPOSITORY --json assets -q '.assets[].name') -match '-win-x64\.exe$'); $i++) { if (!$i) { "The Mac's files of $tag are public first: waiting for the Windows installer, up to 40 minutes." }; Start-Sleep 60 }
           gh release download $tag -R $env:GITHUB_REPOSITORY -p '*-win-x64.exe' -p 'SHA256SUMS-win.txt' -D download
           if ($LASTEXITCODE -ne 0) { exit 1 }
           $f = Get-Item download/*.exe; $h = (Get-FileHash $f).Hash.ToLower(); if ((Get-Content download/SHA256SUMS-win.txt -Raw) -notmatch "$h\s+$([regex]::Escape($f.Name))") { Write-Host "FAIL checksum $h"; exit 1 }
@@ -135,7 +136,7 @@ jobs:
   test-record-endurance:
     strategy: { fail-fast: false, matrix: { n: [1, 2, 3, 4] } }  # one run of 150 starts can pass by luck
     runs-on: windows-latest
-    timeout-minutes: 35
+    timeout-minutes: 80
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       GH_TOKEN: ${{ github.token }}
@@ -147,6 +148,7 @@ jobs:
       - run: |
           $tag = if ($env:TAG) { $env:TAG } else { (gh release list -R $env:GITHUB_REPOSITORY --limit 1 --json tagName -q '.[0].tagName') }
           if (!$tag -or $tag -match '^v0\.[123]\.') { "Test Record is not in $tag."; "NONE=1" >> $env:GITHUB_ENV; exit 0 }
+          for ($i = 0; $i -lt 40 -and $tag -and !((gh release view $tag -R $env:GITHUB_REPOSITORY --json assets -q '.assets[].name') -match '-win-x64\.exe$'); $i++) { if (!$i) { "The Mac's files of $tag are public first: waiting for the Windows installer, up to 40 minutes." }; Start-Sleep 60 }
           gh release download $tag -R $env:GITHUB_REPOSITORY -p '*-win-x64.exe' -D download; if ($LASTEXITCODE -ne 0) { exit 1 }
           Start-Process (Get-Item download/*.exe) -ArgumentList '/S' -Wait
           cd desktop-check; npm ci --no-audit --no-fund; node node_modules/electron/install.js
