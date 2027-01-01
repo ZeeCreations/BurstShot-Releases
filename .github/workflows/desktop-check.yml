@@ -113,6 +113,10 @@ jobs:
         if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.') && !startsWith(env.VERSION, '0.2.') && !startsWith(env.VERSION, '0.3.') && !startsWith(env.VERSION, '0.4.') && !startsWith(env.VERSION, '0.5.') && !startsWith(env.VERSION, '0.6.') && !startsWith(env.VERSION, '0.7.') && !startsWith(env.VERSION, '0.8.') && !startsWith(env.VERSION, '0.9.') && !startsWith(env.VERSION, '0.10.')
         working-directory: desktop-check
         run: node test/e2e/computers.js
+      - name: "Private apps as their layout only, and moments a person adds"
+        if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.') && !startsWith(env.VERSION, '0.2.') && !startsWith(env.VERSION, '0.3.') && !startsWith(env.VERSION, '0.4.') && !startsWith(env.VERSION, '0.5.') && !startsWith(env.VERSION, '0.6.') && !startsWith(env.VERSION, '0.7.') && !startsWith(env.VERSION, '0.8.') && !startsWith(env.VERSION, '0.9.') && !startsWith(env.VERSION, '0.10.') && !startsWith(env.VERSION, '0.11.')
+        working-directory: desktop-check
+        run: node test/e2e/private.js
       - name: "Keys, mouse and controller in a shot: the screens and files, with simulated inputs"
         if: env.NONE != '1' && !startsWith(env.VERSION, '0.1.') && !startsWith(env.VERSION, '0.2.') && !startsWith(env.VERSION, '0.3.') && !startsWith(env.VERSION, '0.4.') && env.VERSION != '0.5.0'
         working-directory: desktop-check
